@@ -43,3 +43,4 @@ next-env.d.ts
 # MediaPipe WASM (se copia desde node_modules en dev/build)
 /public/mediapipe/wasm
 !.env.example
+__pycache__/
