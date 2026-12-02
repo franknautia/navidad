@@ -226,7 +226,7 @@ function Shell({ children, step }: { children: React.ReactNode; step?: number })
       <Garland n={10} />
       <div className="relative mx-auto flex w-full max-w-md flex-col px-5 pb-10 pt-4">
         <div className="flex items-center justify-between">
-          <UsilLogo className="h-7" />
+          <UsilLogo className="h-10" />
           {step && (
             <div className="flex gap-1.5" aria-label={`Paso ${step} de 3`}>
               {[1, 2, 3].map((i) => (

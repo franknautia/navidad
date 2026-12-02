@@ -69,5 +69,5 @@ export function ElfAvatar({ face, size = 96, dim = false, dance = true, label }:
 
 export function UsilLogo({ className = "h-8" }: { className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/logo-usil-white.png" alt="USIL" className={`${className} w-auto`} />;
+  return <img src="/logo-usil-white.png" alt="USIL" width={1000} height={650} className={`${className} w-auto max-w-none shrink-0 object-contain`} />;
 }
