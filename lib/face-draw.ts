@@ -1,6 +1,6 @@
 import { FACE_H, FACE_MARGIN, FACE_W } from "./types";
 
-export const FACE_ZOOM = 1.3;
+export const FACE_ZOOM = 1.06; // se respeta el óvalo que la persona eligió en su celular
 export const FACE_FILTER = "brightness(1.08) contrast(1.12) saturate(1.18) sepia(0.06)";
 
 export type FaceSource = CanvasImageSource & { width: number; height: number };
@@ -20,7 +20,7 @@ export function drawFace(
   extraRotDeg = 0,
   clip?: number[][] | null,
 ) {
-  // Acercamiento: solo se ve el centro de la cara (ojos, nariz, boca), sin el fondo de la foto.
+  // El óvalo que la persona ajustó en su celular ocupa el óvalo blanco del video.
   const DW = p.w * FACE_MARGIN * FACE_ZOOM;
   const DH = p.h * FACE_MARGIN * FACE_ZOOM;
   const sw = img.width || FACE_W;
