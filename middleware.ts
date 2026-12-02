@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE, DEMO_COOKIE, verifyToken } from "@/lib/auth";
 
-// Toda la app va detrás de DEMO_PASSWORD; /admin y /api/admin además piden ADMIN_PASSWORD.
+// El celular (/, /s/[codigo]) no pide contraseña. La pantalla y el video piden DEMO_PASSWORD;
+// /admin y /api/admin piden ADMIN_PASSWORD.
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
@@ -18,6 +19,16 @@ export async function middleware(req: NextRequest) {
   }
 
   if (pathname === "/login" || pathname === "/admin/login" || pathname === "/api/login") return NextResponse.next();
+
+  // Flujo del celular: abierto, sin contraseña (se entra con el QR o el código de la sala).
+  const isPhone =
+    pathname === "/" ||
+    pathname.startsWith("/s/") ||
+    pathname.startsWith("/api/participants/") ||
+    pathname.startsWith("/mediapipe/") ||
+    pathname === "/nachito_cara.png" ||
+    (pathname.startsWith("/api/rooms/") && pathname !== "/api/rooms/current");
+  if (isPhone) return NextResponse.next();
 
   const demoOk =
     (await verifyToken("demo", req.cookies.get(DEMO_COOKIE)?.value)) ||
