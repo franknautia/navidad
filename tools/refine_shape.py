@@ -50,6 +50,12 @@ def main():
             poly = cv2.approxPolyDP(c, 0.8, True).reshape(-1, 2).tolist()
             if len(poly) >= 3:
                 e["poly"] = poly
+                # óvalo demasiado alto (se pegó a la manga o al guante): se rehace desde la mancha blanca
+                bx, by, bw, bh = cv2.boundingRect(c)
+                if e["h"] / e["w"] > 1.45 and by + bh < H - 2:
+                    e["h"] = round(e["w"] * 1.2, 1)
+                    e["y"] = round(by + bh - e["h"] / 2, 1)
+                    e["x"] = round(bx + bw / 2, 1)
                 ok_n += 1
     json.dump(pos, open(f"{DIR}/positions.json", "w"), separators=(",", ":"))
     print(f"forma real del espacio blanco en {ok_n}/{tot} caras")

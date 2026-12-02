@@ -85,7 +85,7 @@ export default function Pantalla() {
       ready.map(async (p) => {
         if (!p.face_path || !p.face_url || facesRef.current.has(p.face_path)) return;
         try {
-          facesRef.current.set(p.face_path, await loadFaceBitmap(p.face_url));
+          facesRef.current.set(p.face_path, await loadFaceBitmap(p.face_url, true));
           changed = true;
         } catch (e) {
           console.warn("cara", e);
@@ -99,7 +99,11 @@ export default function Pantalla() {
       const cv = canvasRef.current, pos = positions;
       if (!cv || !pos) return;
       const ctx = cv.getContext("2d")!;
-      ctx.clearRect(0, 0, cv.width, cv.height);
+      // El cuadro del video y las caras se pintan juntos en el mismo lienzo: así la cara nunca
+      // llega tarde al espacio blanco (antes iban en capas separadas y la cara "perseguía" al dibujo).
+      const v = videoRef.current;
+      if (v && v.readyState >= 2) ctx.drawImage(v, 0, 0, cv.width, cv.height);
+      else ctx.clearRect(0, 0, cv.width, cv.height);
       const fi = Math.min(pos.frameCount - 1, Math.max(0, Math.round(mediaTime * pos.fps)));
       const entries = pos.frames[fi] ?? [];
       const sx = cv.width / pos.width, sy = cv.height / pos.height;

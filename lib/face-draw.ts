@@ -33,8 +33,6 @@ export function drawFace(
     ctx.closePath();
     ctx.clip();
   }
-  // filtro suave: más luz, contraste y color cálido para que las caras luzcan mejor
-  ctx.filter = FACE_FILTER;
   ctx.translate(p.x, p.y);
   ctx.rotate(((p.rot + extraRotDeg) * Math.PI) / 180);
   const top = -DH / 2, left = -DW / 2;
@@ -56,15 +54,25 @@ export function drawFace(
 }
 
 /** Carga una imagen y la deja pre-escalada y decodificada para dibujar rápido. */
-export async function loadFaceBitmap(url: string): Promise<ImageBitmap | HTMLImageElement> {
+export async function loadFaceBitmap(url: string, filter = false): Promise<FaceSource> {
   const res = await fetch(url);
   const blob = await res.blob();
+  let src: ImageBitmap | HTMLImageElement;
   try {
-    return await createImageBitmap(blob, { resizeWidth: FACE_W, resizeHeight: FACE_H, resizeQuality: "high" });
+    src = await createImageBitmap(blob, { resizeWidth: FACE_W, resizeHeight: FACE_H, resizeQuality: "high" });
   } catch {
     const img = new Image();
     img.src = URL.createObjectURL(blob);
     await img.decode();
-    return img;
+    src = img;
   }
+  if (!filter) return src;
+  // el filtro se aplica una sola vez al cargar (aplicarlo en cada cuadro retrasaba el dibujo)
+  const c = document.createElement("canvas");
+  c.width = FACE_W;
+  c.height = FACE_H;
+  const ctx = c.getContext("2d")!;
+  ctx.filter = FACE_FILTER;
+  ctx.drawImage(src, 0, 0, FACE_W, FACE_H);
+  return c;
 }

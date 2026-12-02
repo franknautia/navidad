@@ -37,6 +37,6 @@ export type Detections = {
   frames: Det[][];
   tracks: { id: number; start: number; end: number; count: number }[];
 };
-export type Marks = { slots: Record<string, number>; maxGap?: number };
+export type Marks = { slots: Record<string, number>; maxGap?: number; cuts?: number[] /* inicio de cada toma */ };
 export type SlotPos = { slot: number; x: number; y: number; w: number; h: number; rot: number; poly: number[][]; interp?: boolean; hat?: number /* inclinación del gorro (grados) */ };
 export type Positions = { fps: number; width: number; height: number; slots: number; frameCount: number; frames: SlotPos[][] };

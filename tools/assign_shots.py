@@ -17,7 +17,7 @@ DIR = "public/demo"
 SLOTS = 5
 MIN_W = 24  # px en el video de 640
 # revisados a mano: guantes y nieve que el detector confundió con caras
-FALSE_TRACKS = {177, 196, 249}
+FALSE_TRACKS = {177, 196, 242, 249}
 
 
 def main():
@@ -106,6 +106,7 @@ def main():
     for k in out:
         slots[k] = out[k]
     marks["slots"] = slots
+    marks["cuts"] = cuts
     json.dump(marks, open(f"{DIR}/marks.json", "w"), indent=1)
     print("\n".join(report))
     tot = sum(exposure)

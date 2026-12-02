@@ -81,6 +81,8 @@ function movePoly(poly: number[][], from: Det | SlotPos, to: { x: number; y: num
 /** Construye positions.json a partir de las detecciones y el marcado (puesto por tramo). */
 export function buildPositions(det: Detections, marks: Marks): Positions {
   const maxGap = marks.maxGap ?? 8;
+  const cuts = marks.cuts ?? [];
+  const HOLD = 6;
   const frames: SlotPos[][] = det.frames.map(() => []);
   const perSlot = new Map<number, { fi: number; d: Det }[]>();
   det.frames.forEach((dets, fi) =>
@@ -104,9 +106,18 @@ export function buildPositions(det: Detections, marks: Marks): Positions {
     list.forEach(({ fi, d }, i) => {
       frames[fi].push({ slot: s, x: d.x, y: d.y, w: d.w, h: d.h, rot: d.rot, poly: d.poly });
       const next = list[i + 1];
+      // al empezar/terminar un tramo cerca del corte de toma, la cara se mantiene hasta el corte
+      const shotStart = cuts.filter((c) => c <= fi).pop() ?? 0;
+      const shotEnd = (cuts.find((c) => c > fi) ?? frames.length) - 1;
+      const prev = list[i - 1];
+      if ((!prev || prev.fi < shotStart) && fi - shotStart > 0 && fi - shotStart <= HOLD)
+        for (let k = shotStart; k < fi; k++) frames[k].push({ slot: s, x: d.x, y: d.y, w: d.w, h: d.h, rot: d.rot, poly: d.poly, interp: true });
+      if ((!next || next.fi > shotEnd) && shotEnd - fi > 0 && shotEnd - fi <= HOLD)
+        for (let k = fi + 1; k <= shotEnd; k++) frames[k].push({ slot: s, x: d.x, y: d.y, w: d.w, h: d.h, rot: d.rot, poly: d.poly, interp: true });
       if (!next) return;
       const gap = next.fi - fi;
       if (gap <= 1 || gap > maxGap) return;
+      if (cuts.some((c) => c > fi && c <= next.fi)) return; // no se interpola entre tomas distintas
       const jump = Math.hypot(next.d.x - d.x, next.d.y - d.y);
       if (jump > Math.max(d.w, next.d.w) * 1.5) return; // es un corte de escena, no un hueco
       for (let k = 1; k < gap; k++) {
