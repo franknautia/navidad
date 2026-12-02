@@ -50,13 +50,6 @@ export function drawFace(
   ctx.drawImage(img, 0, mySrc, sw, sh - mySrc, left, top + myDst + gap, DW, DH - myDst);
   // relleno de piel: la franja de la línea de boca estirada sobre el hueco
   ctx.drawImage(img, 0, Math.max(0, mySrc - 1), sw, 2, left, top + myDst - 1, DW, gap + 2);
-  // interior de la boca
-  ctx.fillStyle = "#3a0c10";
-  ctx.beginPath();
-  ctx.ellipse(0, top + myDst + gap / 2, DW * 0.15, gap / 2 + 0.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,0.8)";
-  ctx.fillRect(-DW * 0.08, top + myDst, DW * 0.16, Math.min(gap * 0.18, DH * 0.015));
   // parte de arriba (frente, ojos, nariz)
   ctx.drawImage(img, 0, 0, sw, mySrc, left, top, DW, myDst);
   ctx.restore();
