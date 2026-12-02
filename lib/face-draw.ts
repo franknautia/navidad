@@ -66,8 +66,11 @@ export async function loadFaceBitmap(url: string, filter = false): Promise<FaceS
     await img.decode();
     src = img;
   }
-  if (!filter) return src;
-  // el filtro se aplica una sola vez al cargar (aplicarlo en cada cuadro retrasaba el dibujo)
+  return filter ? bakeFilter(src) : src;
+}
+
+/** El filtro se aplica una sola vez al cargar (aplicarlo en cada cuadro retrasaba el dibujo). */
+export function bakeFilter(src: CanvasImageSource): FaceSource {
   const c = document.createElement("canvas");
   c.width = FACE_W;
   c.height = FACE_H;

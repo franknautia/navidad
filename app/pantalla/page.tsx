@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRoom } from "@/lib/useRoom";
 import { Qr } from "@/components/Qr";
 import { ElfAvatar, Garland, Snow, UsilLogo } from "@/components/Decor";
-import { drawFace, loadFaceBitmap, type FaceSource } from "@/lib/face-draw";
+import { bakeFilter, drawFace, loadFaceBitmap, type FaceSource } from "@/lib/face-draw";
+import { fitFace } from "@/lib/face-fit";
 import { AudioLevel, beatPulse } from "@/lib/audio-level";
 import type { Participant, Positions } from "@/lib/types";
 
@@ -41,6 +42,7 @@ export default function Pantalla() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const audioRef = useRef<AudioLevel | null>(null);
   const facesRef = useRef(new Map<string, FaceSource>()); // face_path -> imagen decodificada
+  const mouthsRef = useRef(new Map<string, number>()); // face_path -> línea de boca tras reencuadrar
   const nachitoRef = useRef<FaceSource | null>(null);
   const partsRef = useRef<Participant[]>([]);
   const lastPlayKey = useRef<string | null>(null);
@@ -85,7 +87,9 @@ export default function Pantalla() {
       ready.map(async (p) => {
         if (!p.face_path || !p.face_url || facesRef.current.has(p.face_path)) return;
         try {
-          facesRef.current.set(p.face_path, await loadFaceBitmap(p.face_url, true));
+          const fit = await fitFace(await loadFaceBitmap(p.face_url), p.mouth_line ?? 0.74);
+          facesRef.current.set(p.face_path, bakeFilter(fit.img));
+          mouthsRef.current.set(p.face_path, fit.mouth);
           changed = true;
         } catch (e) {
           console.warn("cara", e);
@@ -123,7 +127,7 @@ export default function Pantalla() {
         const rot = deadband(e.hat ?? 0, 10);
         const cx = e.x * sx, cy = e.y * sy;
         const clip = e.poly.map(([px, py]) => [cx + (px * sx - cx) * 1.02, cy + (py * sy - cy) * 1.02]);
-        drawFace(ctx, img, isNachito ? null : p!.mouth_line, { x: cx, y: cy, w: e.w * sx, h: e.h * sy, rot }, jaw, 0, clip);
+        drawFace(ctx, img, isNachito ? null : (mouthsRef.current.get(p!.face_path!) ?? p!.mouth_line), { x: cx, y: cy, w: e.w * sx, h: e.h * sy, rot }, jaw, 0, clip);
       }
     },
     [positions],
