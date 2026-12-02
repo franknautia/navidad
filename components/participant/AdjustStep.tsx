@@ -115,7 +115,7 @@ export function AdjustStep({
       const cx = cv.width / 2, cy = cv.height * 0.56;
       ctx.fillStyle = "#f4f4f4";
       const clip = ellipsePoly(cx, cy, pw / 2, ph / 2, 0);
-      drawFace(ctx, cropped.canvas, cropped.mouthLine, { x: cx, y: cy, w: pw, h: ph, rot: 0 }, beatPulse(t, 112), 3 * Math.sin(t * 2.2), clip);
+      drawFace(ctx, cropped.canvas, cropped.mouthLine, { x: cx, y: cy, w: pw, h: ph, rot: 0 }, 0.7 * beatPulse(t, 112), 1.5 * Math.sin(t * 2.8), clip);
       raf = requestAnimationFrame(loop);
     };
     loop();

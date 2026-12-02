@@ -110,11 +110,14 @@ export default function Pantalla() {
         if (!img) continue;
         const isNachito = !p || !p.face_path || !facesRef.current.has(p.face_path);
         // cada duende abre la boca un poco distinto para que no se vean sincronizados
-        const jaw = isNachito ? 0 : Math.min(1, level * (0.75 + 0.25 * Math.sin(mediaTime * 3.1 + e.slot * 1.7)));
-        const nod = 4 * Math.sin(mediaTime * 2 * Math.PI * 0.93 + e.slot);
+        const jaw = isNachito ? 0 : Math.min(1, level * (0.8 + 0.2 * Math.sin(mediaTime * 1.3 + e.slot * 1.7)));
+        // balanceo suave y lento, para que la cara se aprecie
+        const nod = 1 * Math.sin(mediaTime * 2 * Math.PI * 0.35 + e.slot);
+        // la cara se mantiene casi recta (mirando al frente) aunque el duende se incline
+        const rot = Math.max(-6, Math.min(6, e.rot * 0.3));
         const cx = e.x * sx, cy = e.y * sy;
-        const clip = e.poly.map(([px, py]) => [cx + (px * sx - cx) * 1.05, cy + (py * sy - cy) * 1.05]);
-        drawFace(ctx, img, isNachito ? null : p!.mouth_line, { x: cx, y: cy, w: e.w * sx, h: e.h * sy, rot: e.rot }, jaw, nod, clip);
+        const clip = e.poly.map(([px, py]) => [cx + (px * sx - cx) * 1.12, cy + (py * sy - cy) * 1.12]);
+        drawFace(ctx, img, isNachito ? null : p!.mouth_line, { x: cx, y: cy, w: e.w * sx, h: e.h * sy, rot }, jaw, nod, clip);
       }
     },
     [positions],
@@ -287,3 +290,4 @@ export default function Pantalla() {
     </main>
   );
 }
+

@@ -1,5 +1,8 @@
 import { FACE_H, FACE_MARGIN, FACE_W } from "./types";
 
+export const FACE_ZOOM = 1.3;
+export const FACE_FILTER = "brightness(1.08) contrast(1.12) saturate(1.18) sepia(0.06)";
+
 export type FaceSource = CanvasImageSource & { width: number; height: number };
 export type Placement = { x: number; y: number; w: number; h: number; rot: number };
 
@@ -17,8 +20,9 @@ export function drawFace(
   extraRotDeg = 0,
   clip?: number[][] | null,
 ) {
-  const DW = p.w * FACE_MARGIN * 1.04;
-  const DH = p.h * FACE_MARGIN * 1.04;
+  // Acercamiento: solo se ve el centro de la cara (ojos, nariz, boca), sin el fondo de la foto.
+  const DW = p.w * FACE_MARGIN * FACE_ZOOM;
+  const DH = p.h * FACE_MARGIN * FACE_ZOOM;
   const sw = img.width || FACE_W;
   const sh = img.height || FACE_H;
   ctx.save();
@@ -29,6 +33,8 @@ export function drawFace(
     ctx.closePath();
     ctx.clip();
   }
+  // filtro suave: más luz, contraste y color cálido para que las caras luzcan mejor
+  ctx.filter = FACE_FILTER;
   ctx.translate(p.x, p.y);
   ctx.rotate(((p.rot + extraRotDeg) * Math.PI) / 180);
   const top = -DH / 2, left = -DW / 2;
@@ -39,7 +45,7 @@ export function drawFace(
   }
   const mySrc = mouth * sh;
   const myDst = mouth * DH;
-  const gap = Math.min(1, jaw) * DH * 0.11;
+  const gap = Math.min(1, jaw) * DH * 0.06;
   // mandíbula (baja)
   ctx.drawImage(img, 0, mySrc, sw, sh - mySrc, left, top + myDst + gap, DW, DH - myDst);
   // relleno de piel: la franja de la línea de boca estirada sobre el hueco

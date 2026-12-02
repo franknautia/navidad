@@ -27,7 +27,7 @@ export class AudioLevel {
     const v = sum / ((b - a) * 255);
     this.peak = Math.max(v, this.peak * 0.995, 0.05);
     const n = Math.max(0, (v / this.peak - 0.35) / 0.65);
-    this.smooth += (n - this.smooth) * (n > this.smooth ? 0.6 : 0.3);
+    this.smooth += (n - this.smooth) * (n > this.smooth ? 0.22 : 0.1); // boca suave, sin aleteo
     return this.smooth;
   }
 }
