@@ -113,8 +113,8 @@ export default function Pantalla() {
         const jaw = isNachito ? 0 : Math.min(1, level * (0.8 + 0.2 * Math.sin(mediaTime * 1.3 + e.slot * 1.7)));
         // balanceo suave y lento, para que la cara se aprecie
         const nod = 1 * Math.sin(mediaTime * 2 * Math.PI * 0.35 + e.slot);
-        // la cara acompaña la inclinación del duende, un poco más suave
-        const rot = Math.max(-25, Math.min(25, e.rot * 0.75));
+        // la cara sigue la inclinación del gorro del duende (medida en tools/hat_angle.py)
+        const rot = e.hat ?? Math.max(-25, Math.min(25, e.rot * 0.75));
         const cx = e.x * sx, cy = e.y * sy;
         const clip = e.poly.map(([px, py]) => [cx + (px * sx - cx) * 1.06, cy + (py * sy - cy) * 1.06]);
         drawFace(ctx, img, isNachito ? null : p!.mouth_line, { x: cx, y: cy, w: e.w * sx, h: e.h * sy, rot }, jaw, nod, clip);
