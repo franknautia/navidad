@@ -1,4 +1,5 @@
 "use client";
+import { publicOrigin } from "@/lib/site";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRoom } from "@/lib/useRoom";
 import { Qr } from "@/components/Qr";
@@ -45,7 +46,7 @@ export default function Pantalla() {
   const lastPlayKey = useRef<string | null>(null);
   partsRef.current = ready;
 
-  useEffect(() => setOrigin(window.location.origin), []);
+  useEffect(() => setOrigin(publicOrigin()), []);
 
   // Precarga: video completo como blob (no depende del internet durante el baile), posiciones y Nachito.
   useEffect(() => {

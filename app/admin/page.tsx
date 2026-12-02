@@ -1,4 +1,5 @@
 "use client";
+import { publicOrigin } from "@/lib/site";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRoom } from "@/lib/useRoom";
@@ -14,7 +15,7 @@ export default function AdminPage() {
   const [video, setVideo] = useState<string | null>(null);
   const autoOpened = useRef(false);
   useEffect(() => {
-    setOrigin(window.location.origin);
+    setOrigin(publicOrigin());
     fetch("/demo/positions.json").then((r) => r.json()).then((p) => p.slots && setSlots(p.slots)).catch(() => {});
   }, []);
 
