@@ -99,9 +99,9 @@ def main():
             total += 1
             s = raw.get(e["slot"], {})
             num = den = 0.0
-            for d in range(-4, 5):
+            for d in range(-8, 9):
                 if f + d in s:
-                    k = 5 - abs(d)
+                    k = 9 - abs(d)
                     num += s[f + d] * k
                     den += k
             if den == 0:

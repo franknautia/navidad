@@ -112,12 +112,12 @@ export default function Pantalla() {
         // cada duende abre la boca un poco distinto para que no se vean sincronizados
         const jaw = isNachito ? 0 : Math.min(1, level * (0.8 + 0.2 * Math.sin(mediaTime * 1.3 + e.slot * 1.7)));
         // balanceo suave y lento, para que la cara se aprecie
-        const nod = 1 * Math.sin(mediaTime * 2 * Math.PI * 0.35 + e.slot);
-        // la cara sigue la inclinación del gorro del duende (medida en tools/hat_angle.py)
-        const rot = e.hat ?? Math.max(-25, Math.min(25, e.rot * 0.75));
+        // la cara sigue el gorro solo cuando el duende inclina la cabeza de verdad (> 10°);
+        // los vaivenes chicos se ignoran para que la cara se vea estable
+        const rot = deadband(e.hat ?? 0, 10);
         const cx = e.x * sx, cy = e.y * sy;
-        const clip = e.poly.map(([px, py]) => [cx + (px * sx - cx) * 1.06, cy + (py * sy - cy) * 1.06]);
-        drawFace(ctx, img, isNachito ? null : p!.mouth_line, { x: cx, y: cy, w: e.w * sx, h: e.h * sy, rot }, jaw, nod, clip);
+        const clip = e.poly.map(([px, py]) => [cx + (px * sx - cx) * 1.02, cy + (py * sy - cy) * 1.02]);
+        drawFace(ctx, img, isNachito ? null : p!.mouth_line, { x: cx, y: cy, w: e.w * sx, h: e.h * sy, rot }, jaw, 0, clip);
       }
     },
     [positions],
@@ -291,3 +291,7 @@ export default function Pantalla() {
   );
 }
 
+
+function deadband(v: number, d: number) {
+  return Math.abs(v) <= d ? 0 : v - Math.sign(v) * d;
+}
