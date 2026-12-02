@@ -108,7 +108,9 @@ export default function Pantalla() {
       const entries = pos.frames[fi] ?? [];
       const sx = cv.width / pos.width, sy = cv.height / pos.height;
       const level = audioRef.current?.level() ?? beatPulse(mediaTime);
-      for (const e of entries) {
+      // primero los duendes de atrás, al final los de adelante (uno no tapa al otro)
+      const ordered = entries.filter((e) => !e.hidden).sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
+      for (const e of ordered) {
         const p = partsRef.current.find((x) => x.slot === e.slot);
         const img = (p?.face_path && facesRef.current.get(p.face_path)) || nachitoRef.current;
         if (!img) continue;
