@@ -8,7 +8,7 @@ import { PhotoStep, type LoadedPhoto } from "./PhotoStep";
 import { AdjustStep } from "./AdjustStep";
 
 type Session = { participantId: string; token: string };
-type Step = "welcome" | "photo" | "adjust" | "waiting";
+type Step = "photo" | "adjust" | "waiting";
 
 const key = (code: string) => `duendes:${code}`;
 function loadSession(code: string): Session | null {
@@ -28,10 +28,8 @@ function saveSession(code: string, s: Session | null) {
 export function Participant({ code }: { code: string }) {
   const { state, error, refresh } = useRoom(code);
   const [session, setSession] = useState<Session | null>(null);
-  const [step, setStep] = useState<Step>("welcome");
+  const [step, setStep] = useState<Step>("photo");
   const [consent, setConsent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
   const [photo, setPhoto] = useState<LoadedPhoto | null>(null);
   const [myFace, setMyFace] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
@@ -49,33 +47,43 @@ export function Participant({ code }: { code: string }) {
     if (me) {
       setConsent(true);
       setStep(me.status === "ready" ? "waiting" : "photo");
+    } else {
+      // Sesión de una ronda anterior: se descarta sin molestar.
+      saveSession(code, null);
+      setSession(null);
     }
-  }, [restored, state, session, me]);
+  }, [restored, state, session, me, code]);
 
-  // Precargar el detector mientras la persona lee la bienvenida.
+  // Precargar el detector mientras la persona elige su foto.
   useEffect(() => {
     getFaceDetector().catch(() => {});
   }, []);
 
-  const reserve = useCallback(async () => {
-    setBusy(true);
-    setMsg(null);
+  // Se reserva el puesto recién cuando la persona elige su foto.
+  const reserve = useCallback(async (): Promise<string | null> => {
     const r = await fetch(`/api/rooms/${encodeURIComponent(code)}/reserve`, { method: "POST" });
     const j = await r.json().catch(() => ({}));
-    setBusy(false);
-    if (!r.ok) return setMsg(j.error ?? "No pudimos entrar a la sala");
+    if (!r.ok) return j.error ?? "No pudimos entrar a la sala";
     const s = { participantId: j.participant.id, token: j.token };
     saveSession(code, s);
+    await refresh();
     setSession(s);
     setRestored(true);
-    refresh();
-    setStep("photo");
+    return null;
   }, [code, refresh]);
 
-  const onStart = () => {
-    if (me) setStep(me.status === "ready" ? "waiting" : "photo");
-    else reserve();
-  };
+  const onPhoto = useCallback(
+    async (p: LoadedPhoto) => {
+      if (!me) {
+        const err = await reserve();
+        if (err) return err;
+      }
+      setPhoto(p);
+      setStep("adjust");
+      return null;
+    },
+    [me, reserve],
+  );
 
   const submitFace = useCallback(
     async (blob: Blob, mouthLine: number, name: string) => {
@@ -99,12 +107,12 @@ export function Participant({ code }: { code: string }) {
     if (session) await fetch(`/api/participants/${session.participantId}`, { method: "DELETE", headers: { "x-participant-token": session.token } }).catch(() => {});
     saveSession(code, null);
     setSession(null);
-    setStep("welcome");
+    setStep("photo");
     refresh();
   };
 
   // Si el anfitrión sacó a la persona (o empezó una nueva ronda), se limpia la sesión.
-  const kicked = restored && !!session && !!state && !me && step !== "welcome";
+  const kicked = restored && !!session && !!state && !me;
 
   if (state && !room) {
     return (
@@ -121,7 +129,7 @@ export function Participant({ code }: { code: string }) {
       <Shell>
         <h1 className="font-display mt-10 text-2xl font-bold text-oro">Tu puesto se liberó</h1>
         <p className="mt-2 text-hielo">El anfitrión empezó una nueva ronda o te sacó de la sala. Puedes volver a entrar si hay lugar.</p>
-        <button onClick={() => { saveSession(code, null); setSession(null); setStep("welcome"); }} className="mt-6 w-full rounded-xl bg-white py-4 font-display font-semibold text-noche">
+        <button onClick={() => { saveSession(code, null); setSession(null); setStep("photo"); }} className="mt-6 w-full rounded-xl bg-white py-4 font-display font-semibold text-noche">
           Volver a entrar
         </button>
       </Shell>
@@ -130,15 +138,29 @@ export function Participant({ code }: { code: string }) {
 
   if (step === "photo") {
     return (
-      <Shell step={2}>
-        <PhotoStep onLoaded={(p) => { setPhoto(p); setStep("adjust"); }} />
+      <Shell step={1}>
+        <PhotoStep
+          locked={!consent || !state}
+          onLoaded={onPhoto}
+          title={me ? "Cambia tu foto" : "¡Conviértete en duende!"}
+          kicker={`DUENDES USIL · SALA ${code}`}
+        >
+          {!me && (
+            <label className="mt-5 flex items-start gap-3 rounded-2xl bg-white/10 p-4">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-6 w-6 shrink-0 accent-oro" />
+              <span className="text-sm leading-snug text-hielo">
+                Acepto que mi foto se use en esta actividad y se borre en 7 días. Solo guardamos el nombre que escribas y tu cara; nada más.
+              </span>
+            </label>
+          )}
+        </PhotoStep>
       </Shell>
     );
   }
 
   if (step === "adjust" && photo) {
     return (
-      <Shell step={3}>
+      <Shell step={2}>
         <AdjustStep photo={photo} initialName={me?.status === "ready" ? me.name : ""} onBack={() => setStep("photo")} onSubmit={submitFace} />
       </Shell>
     );
@@ -148,7 +170,7 @@ export function Participant({ code }: { code: string }) {
     const ready = state!.participants.filter((p) => p.status === "ready").length;
     const face = myFace ?? me?.face_url ?? "/nachito_cara.png";
     return (
-      <Shell step={4}>
+      <Shell step={3}>
         {room.status === "playing" ? (
           <>
             <p className="font-display mt-6 text-xs font-semibold tracking-widest text-oro">¡YA EMPEZÓ!</p>
@@ -190,27 +212,9 @@ export function Participant({ code }: { code: string }) {
     );
   }
 
-  // Bienvenida
   return (
-    <Shell step={1}>
-      <div className="mt-4 flex justify-center gap-1">
-        <ElfAvatar face="/nachito_cara.png" size={84} />
-        <ElfAvatar face="/nachito_cara.png" size={110} />
-        <ElfAvatar face="/nachito_cara.png" size={84} />
-      </div>
-      <p className="font-display mt-4 text-xs font-semibold tracking-widest text-oro">DUENDES USIL · SALA {code}</p>
-      <h1 className="font-display mt-2 text-3xl font-bold leading-tight text-oro">¡Conviértete en duende y baila esta Navidad!</h1>
-      <p className="mt-3 text-hielo">Sube tu selfie, ajusta tu cara y aparece bailando en la pantalla grande.</p>
-      <label className="mt-6 flex items-start gap-3 rounded-2xl bg-white/10 p-4">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-6 w-6 shrink-0 accent-oro" />
-        <span className="text-sm leading-snug text-hielo">
-          Acepto que mi foto se use en esta actividad y se borre en 7 días. Solo guardamos el nombre que escribas y tu cara; nada más.
-        </span>
-      </label>
-      {msg && <p className="mt-3 rounded-xl bg-rojo/90 p-3 text-sm font-semibold" role="alert">{msg}</p>}
-      <button disabled={!consent || busy || !state} onClick={onStart} className="mt-5 w-full rounded-xl bg-white py-4 font-display text-lg font-semibold text-noche disabled:opacity-40">
-        {busy ? "Entrando…" : me ? "Continuar" : "Entrar a la sala"}
-      </button>
+    <Shell>
+      <p className="mt-10 text-center text-hielo">Cargando…</p>
     </Shell>
   );
 }
@@ -224,8 +228,8 @@ function Shell({ children, step }: { children: React.ReactNode; step?: number })
         <div className="flex items-center justify-between">
           <UsilLogo className="h-7" />
           {step && (
-            <div className="flex gap-1.5" aria-label={`Paso ${step} de 4`}>
-              {[1, 2, 3, 4].map((i) => (
+            <div className="flex gap-1.5" aria-label={`Paso ${step} de 3`}>
+              {[1, 2, 3].map((i) => (
                 <span key={i} className={`h-2 w-6 rounded-full ${i <= step ? "bg-oro" : "bg-white/20"}`} />
               ))}
             </div>

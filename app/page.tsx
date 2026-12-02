@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ElfAvatar, Garland, Snow, UsilLogo } from "@/components/Decor";
 
@@ -7,6 +7,15 @@ export default function Home() {
   const [code, setCode] = useState("USIL-");
   const router = useRouter();
   const valid = /^USIL-\d{4}$/i.test(code.trim());
+  const [checking, setChecking] = useState(true);
+  // Si hay una sala abierta, se entra directo (sin escribir el código).
+  useEffect(() => {
+    fetch("/api/rooms/active", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => (j.code ? router.replace(`/s/${j.code}`) : setChecking(false)))
+      .catch(() => setChecking(false));
+  }, [router]);
+  if (checking) return <main className="flex min-h-dvh items-center justify-center text-hielo">Entrando a la sala…</main>;
   return (
     <main className="relative flex min-h-dvh flex-col overflow-hidden">
       <Snow count={40} />

@@ -143,7 +143,7 @@ export function AdjustStep({
 
   return (
     <div className="mt-5">
-      <p className="font-display text-xs font-semibold tracking-widest text-oro">PASO 3</p>
+      <p className="font-display text-xs font-semibold tracking-widest text-oro">PASO 2</p>
       <h1 className="font-display mt-1 text-2xl font-bold text-oro">Ajusta tu cara y marca la boca</h1>
       <p className="mt-1 text-sm text-hielo">
         Arrastra el óvalo para moverlo; con dos dedos lo agrandas y lo giras. Luego mueve la <b className="text-oro">línea dorada</b> justo entre tus labios.

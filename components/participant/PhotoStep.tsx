@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { detectFace, type Oval } from "@/lib/face-detect";
 
 export type LoadedPhoto = { canvas: HTMLCanvasElement; url: string; oval: Oval; detected: boolean };
@@ -37,7 +37,19 @@ async function decode(file: File): Promise<HTMLCanvasElement> {
   return c;
 }
 
-export function PhotoStep({ onLoaded }: { onLoaded: (p: LoadedPhoto) => void }) {
+export function PhotoStep({
+  onLoaded,
+  locked = false,
+  title = "Sube tu foto",
+  kicker = "PASO 1",
+  children,
+}: {
+  onLoaded: (p: LoadedPhoto) => Promise<string | null> | void;
+  locked?: boolean;
+  title?: string;
+  kicker?: string;
+  children?: ReactNode;
+}) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const camRef = useRef<HTMLInputElement>(null);
@@ -63,7 +75,8 @@ export function PhotoStep({ onLoaded }: { onLoaded: (p: LoadedPhoto) => void }) 
         return setMsg("¡Ups! No encontramos una cara en esa foto. Prueba con una selfie de frente, con buena luz y sin lentes oscuros.");
       }
       const fallback: Oval = { cx: canvas.width / 2, cy: canvas.height * 0.45, w: Math.min(canvas.width, canvas.height) * 0.45, rot: 0, mouth: 0.74 };
-      onLoaded({ canvas, url: canvas.toDataURL("image/jpeg", 0.9), oval: oval ?? fallback, detected: !!oval });
+      const err = await onLoaded({ canvas, url: canvas.toDataURL("image/jpeg", 0.9), oval: oval ?? fallback, detected: !!oval });
+      if (err) setMsg(err);
     } catch {
       setMsg("No pudimos abrir esa foto. Prueba con otra.");
     }
@@ -72,23 +85,24 @@ export function PhotoStep({ onLoaded }: { onLoaded: (p: LoadedPhoto) => void }) 
 
   return (
     <div className="mt-6">
-      <p className="font-display text-xs font-semibold tracking-widest text-oro">PASO 2</p>
-      <h1 className="font-display mt-1 text-3xl font-bold text-oro">Sube tu foto</h1>
-      <p className="mt-2 text-hielo">Una selfie de frente, con buena luz y la boca cerrada funciona mejor.</p>
-      <div className="mt-6 flex aspect-[4/5] w-full items-center justify-center rounded-3xl border-2 border-dashed border-white/30 bg-white/5">
-        <svg width="120" height="150" viewBox="0 0 120 150" aria-hidden="true">
+      <p className="font-display text-xs font-semibold tracking-widest text-oro">{kicker}</p>
+      <h1 className="font-display mt-1 text-3xl font-bold leading-tight text-oro">{title}</h1>
+      <p className="mt-2 text-hielo">Sube tu selfie o una foto: de frente, con buena luz y la boca cerrada funciona mejor.</p>
+      <div className="mt-5 flex aspect-[5/4] w-full items-center justify-center rounded-3xl border-2 border-dashed border-white/30 bg-white/5">
+        <svg width="96" height="120" viewBox="0 0 120 150" aria-hidden="true">
           <ellipse cx="60" cy="75" rx="48" ry="60" fill="none" stroke="#f5d27a" strokeWidth="3" strokeDasharray="8 6" />
           <circle cx="44" cy="62" r="5" fill="#dce6fc" /><circle cx="76" cy="62" r="5" fill="#dce6fc" />
           <path d="M42 96 Q60 108 78 96" stroke="#dce6fc" strokeWidth="4" fill="none" strokeLinecap="round" />
         </svg>
       </div>
+      {children}
       {msg && <p className="mt-4 rounded-xl bg-rojo/90 p-3 text-sm font-semibold" role="alert">{msg}</p>}
       <input ref={camRef} type="file" accept="image/*" capture="user" className="hidden" onChange={(e) => { handle(e.target.files?.[0]); e.target.value = ""; }} />
       <input ref={galRef} type="file" accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif" className="hidden" onChange={(e) => { handle(e.target.files?.[0]); e.target.value = ""; }} />
-      <button disabled={busy} onClick={() => camRef.current?.click()} className="mt-5 w-full rounded-xl bg-white py-4 font-display text-lg font-semibold text-noche disabled:opacity-50">
+      <button disabled={busy || locked} onClick={() => camRef.current?.click()} className="mt-5 w-full rounded-xl bg-white py-4 font-display text-lg font-semibold text-noche disabled:opacity-50">
         {busy ? "Buscando tu cara…" : "Tomar selfie"}
       </button>
-      <button disabled={busy} onClick={() => galRef.current?.click()} className="mt-3 w-full rounded-xl border-2 border-white/40 py-4 font-display text-lg font-semibold disabled:opacity-50">
+      <button disabled={busy || locked} onClick={() => galRef.current?.click()} className="mt-3 w-full rounded-xl border-2 border-white/40 py-4 font-display text-lg font-semibold disabled:opacity-50">
         Elegir de la galería
       </button>
     </div>

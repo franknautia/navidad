@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRoom } from "@/lib/useRoom";
 import { Qr } from "@/components/Qr";
@@ -11,6 +11,8 @@ export default function AdminPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [slots, setSlots] = useState(5);
   const [origin, setOrigin] = useState("");
+  const [video, setVideo] = useState<string | null>(null);
+  const autoOpened = useRef(false);
   useEffect(() => {
     setOrigin(window.location.origin);
     fetch("/demo/positions.json").then((r) => r.json()).then((p) => p.slots && setSlots(p.slots)).catch(() => {});
@@ -31,6 +33,14 @@ export default function AdminPage() {
   }
   const act = (action: string) => room && call(action, `/api/admin/rooms/${room.id}`, { method: "POST", body: JSON.stringify({ action }) });
   const open = () => call("open", "/api/admin/rooms", { method: "POST", body: JSON.stringify({ size: slots }) });
+
+  // La sala se abre sola al entrar: el anfitrión ve de inmediato quién se conecta.
+  useEffect(() => {
+    if (!state || state.room || autoOpened.current) return;
+    autoOpened.current = true;
+    call("open", "/api/admin/rooms", { method: "POST", body: JSON.stringify({ size: slots }) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 
   const link = room ? `${origin}/s/${room.code}` : "";
   const launchLabel = room
@@ -55,26 +65,13 @@ export default function AdminPage() {
       <div className="mx-auto grid max-w-6xl gap-6 p-6 lg:grid-cols-[1fr_360px]">
         <section className="space-y-6">
           <div className="rounded-2xl bg-white p-6 shadow-sm">
-            <p className="font-display text-xs font-semibold tracking-widest text-rojo">1 · CUÁNTOS BAILAN</p>
-            <p className="mt-2 text-slate-600">
-              La demo usa un solo video (<b>Árbol de Navidad</b>) con <b>{slots} puestos</b>. Los puestos libres los ocupa Nachito.
-            </p>
-            <p className="font-display mt-4 text-xs font-semibold tracking-widest text-rojo">2 · ESCENOGRAFÍA</p>
-            <div className="mt-2 flex items-center gap-4 rounded-xl border-2 border-usil p-3">
-              <video src="/demo/arbol_christmas.mp4#t=12" muted preload="metadata" className="h-20 w-36 rounded-lg bg-black object-cover" />
-              <div>
-                <p className="font-display font-semibold">Árbol de Navidad (demo)</p>
-                <p className="text-sm text-slate-600">43 s · música incluida · hasta {slots} duendes</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-white p-6 shadow-sm">
-            <p className="font-display text-xs font-semibold tracking-widest text-rojo">3 · ABRE LA SALA Y LANZA</p>
+            <p className="font-display text-xs font-semibold tracking-widest text-rojo">1 · QUIÉNES SE CONECTARON</p>
             {!room ? (
-              <button onClick={open} disabled={!!busy} className="mt-4 rounded-xl bg-usil px-8 py-4 font-display text-lg font-semibold text-white disabled:opacity-50">
-                {busy ? "Abriendo…" : "Abrir sala"}
-              </button>
+              autoOpened.current && !busy ? (
+                <button onClick={open} className="mt-4 rounded-xl bg-usil px-8 py-4 font-display text-lg font-semibold text-white">Abrir sala</button>
+              ) : (
+                <p className="mt-3 text-slate-600">Preparando la sala…</p>
+              )
             ) : (
               <>
                 <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -107,10 +104,26 @@ export default function AdminPage() {
                     );
                   })}
                 </ul>
-                <div className="mt-5 flex flex-wrap gap-3">
+                <p className="font-display mt-6 text-xs font-semibold tracking-widest text-rojo">2 · ELIGE EL VIDEO</p>
+                <button
+                  onClick={() => setVideo("arbol")}
+                  aria-pressed={video === "arbol"}
+                  className={`mt-2 flex w-full items-center gap-4 rounded-xl border-2 p-3 text-left ${video === "arbol" ? "border-usil bg-usil/5" : "border-slate-200 hover:border-slate-400"}`}
+                >
+                  <video src="/demo/arbol_christmas.mp4#t=12" muted preload="metadata" className="h-20 w-36 rounded-lg bg-black object-cover" />
+                  <div className="flex-1">
+                    <p className="font-display font-semibold">Árbol de Navidad</p>
+                    <p className="text-sm text-slate-600">43 s · música incluida · hasta {slots} duendes (los libres los ocupa Nachito)</p>
+                  </div>
+                  <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 text-sm font-bold ${video === "arbol" ? "border-usil bg-usil text-white" : "border-slate-300"}`}>
+                    {video === "arbol" ? "✓" : ""}
+                  </span>
+                </button>
+                <p className="font-display mt-6 text-xs font-semibold tracking-widest text-rojo">3 · LANZA EL VIDEO</p>
+                <div className="mt-3 flex flex-wrap gap-3">
                   {room.status !== "playing" ? (
-                    <button onClick={() => act("play")} disabled={!!busy || ready === 0} className="rounded-xl bg-rojo px-8 py-4 font-display text-lg font-semibold text-white disabled:opacity-40">
-                      {ready === 0 ? "Esperando a la primera persona…" : launchLabel}
+                    <button onClick={() => act("play")} disabled={!!busy || ready === 0 || !video} className="rounded-xl bg-rojo px-8 py-4 font-display text-lg font-semibold text-white disabled:opacity-40">
+                      {ready === 0 ? "Esperando a la primera persona…" : !video ? "Elige el video para lanzar" : launchLabel}
                     </button>
                   ) : (
                     <>
@@ -155,7 +168,7 @@ export default function AdminPage() {
                 </div>
               </>
             ) : (
-              <p className="mt-3 text-hielo2">Abre una sala para ver el QR.</p>
+              <p className="mt-3 text-hielo2">Preparando el QR…</p>
             )}
           </div>
         </aside>
