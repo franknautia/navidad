@@ -36,8 +36,18 @@ function padded(src: FaceSource) {
  * la cara usando el detector; si el recorte ya está bien, lo deja tal cual.
  * También rellena los bordes vacíos (óvalo que se salió de la foto) para que no se vea blanco.
  */
-export async function fitFace(src: FaceSource, mouth: number): Promise<{ img: FaceSource; mouth: number }> {
+/** Reencuadre hecho a mano (px del recorte FACE_W×FACE_H): centro x, mentón y ancho de la cara. */
+export type ManualFit = { cx: number; chin: number; w: number };
+
+export async function fitFace(src: FaceSource, mouth: number, manual?: ManualFit | null): Promise<{ img: FaceSource; mouth: number }> {
   const { c, px, py } = padded(src);
+  if (manual) {
+    const h = manual.w * OVAL_RATIO;
+    const top = manual.chin - h;
+    const o: Oval = { cx: px + manual.cx, cy: py + top + h / 2, w: manual.w, rot: 0, mouth: (mouth * FACE_H - top) / h }; // la boca que marcó la persona, sin cambiarla
+    const { canvas, mouthLine } = cropFace(c, o);
+    return { img: canvas, mouth: Math.min(0.92, Math.max(0.5, mouthLine)) };
+  }
   const ovalW = FACE_W / FACE_MARGIN; // ancho del óvalo que marcó la persona, dentro del recorte
   const ucx = px + FACE_W / 2, ucy = py + FACE_H / 2;
   let det: Oval | null = null;

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "detect": "python3 tools/detect_faces.py public/demo/arbol_christmas.mp4 public/demo/detections.json",
-    "positions": "python3 tools/assign_shots.py && tsx tools/build-positions.ts && python3 tools/refine_shape.py && python3 tools/hat_angle.py"
+    "positions": "python3 tools/assign_shots.py && tsx tools/build-positions.ts && python3 tools/refine_shape.py && python3 tools/fit_face_box.py && python3 tools/hat_angle.py"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",
