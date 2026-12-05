@@ -18,7 +18,7 @@ DIR = "public/demo"
 MANUAL_HIDDEN = [(2, 668, 674)]
 # (slot, desde, hasta): la detección saltó a la cara del vecino; se rellena en línea recta
 # entre el cuadro anterior y el siguiente.
-MANUAL_INTERP = [(3, 128, 134)]
+MANUAL_INTERP = [(3, 128, 134), (0, 388, 389)]
 
 
 def fix_jumps(pos):

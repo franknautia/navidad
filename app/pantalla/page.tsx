@@ -6,7 +6,7 @@ import { Qr } from "@/components/Qr";
 import { ElfAvatar, Garland, Snow, UsilLogo } from "@/components/Decor";
 import { bakeFilter, drawFace, loadFaceBitmap, type FaceSource } from "@/lib/face-draw";
 import { fitFace, type ManualFit } from "@/lib/face-fit";
-import { AudioLevel, beatPulse } from "@/lib/audio-level";
+import { AudioLevel } from "@/lib/audio-level";
 import type { Participant, Positions } from "@/lib/types";
 
 const STAGE_W = 1920, STAGE_H = 1080;
@@ -43,7 +43,6 @@ export default function Pantalla() {
   const audioRef = useRef<AudioLevel | null>(null);
   const facesRef = useRef(new Map<string, FaceSource>()); // face_path -> imagen decodificada
   const fixesRef = useRef<Promise<Record<string, ManualFit>> | null>(null); // reencuadres a mano (demo)
-  const mouthsRef = useRef(new Map<string, number>()); // face_path -> línea de boca tras reencuadrar
   const nachitoRef = useRef<FaceSource | null>(null);
   const partsRef = useRef<Participant[]>([]);
   const lastPlayKey = useRef<string | null>(null);
@@ -89,9 +88,8 @@ export default function Pantalla() {
         if (!p.face_path || !p.face_url || facesRef.current.has(p.face_path)) return;
         try {
           const fixes = await (fixesRef.current ??= fetch("/demo/face-fixes.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})) as Promise<Record<string, ManualFit>>);
-          const fit = await fitFace(await loadFaceBitmap(p.face_url), p.mouth_line ?? 0.74, fixes[p.face_path.split("/").pop()!]);
-          facesRef.current.set(p.face_path, bakeFilter(fit.img));
-          mouthsRef.current.set(p.face_path, fit.mouth);
+          const img = await fitFace(await loadFaceBitmap(p.face_url), fixes[p.face_path.split("/").pop()!]);
+          facesRef.current.set(p.face_path, bakeFilter(img));
           changed = true;
         } catch (e) {
           console.warn("cara", e);
@@ -113,23 +111,19 @@ export default function Pantalla() {
       const fi = Math.min(pos.frameCount - 1, Math.max(0, Math.round(mediaTime * pos.fps)));
       const entries = pos.frames[fi] ?? [];
       const sx = cv.width / pos.width, sy = cv.height / pos.height;
-      const level = audioRef.current?.level() ?? beatPulse(mediaTime);
       // primero los duendes de atrás, al final los de adelante (uno no tapa al otro)
       const ordered = entries.filter((e) => !e.hidden).sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
       for (const e of ordered) {
         const p = partsRef.current.find((x) => x.slot === e.slot);
         const img = (p?.face_path && facesRef.current.get(p.face_path)) || nachitoRef.current;
         if (!img) continue;
-        const isNachito = !p || !p.face_path || !facesRef.current.has(p.face_path);
-        // cada duende abre la boca un poco distinto para que no se vean sincronizados
-        const jaw = isNachito ? 0 : Math.min(1, level * (0.8 + 0.2 * Math.sin(mediaTime * 1.3 + e.slot * 1.7)));
-        // balanceo suave y lento, para que la cara se aprecie
         // la cara sigue el gorro solo cuando el duende inclina la cabeza de verdad (> 10°);
         // los vaivenes chicos se ignoran para que la cara se vea estable
         const rot = deadband(e.hat ?? 0, 10);
         const cx = e.x * sx, cy = e.y * sy;
         const clip = e.poly.map(([px, py]) => [cx + (px * sx - cx) * 1.02, cy + (py * sy - cy) * 1.02]);
-        drawFace(ctx, img, isNachito ? null : (mouthsRef.current.get(p!.face_path!) ?? p!.mouth_line), { x: cx, y: cy, w: e.w * sx, h: e.h * sy, rot }, jaw, 0, clip);
+        // la cara se dibuja entera, sin cortes en la boca
+        drawFace(ctx, img, null, { x: cx, y: cy, w: e.w * sx, h: e.h * sy, rot }, 0, 0, clip);
       }
     },
     [positions],

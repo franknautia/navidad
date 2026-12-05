@@ -1,14 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { OVAL_RATIO, type Oval } from "@/lib/face-detect";
-import { cropFace, ellipsePoly } from "@/lib/face-crop";
+import { cropFace } from "@/lib/face-crop";
+import { ELF_TOP, elfPoly } from "@/lib/elf-shape";
 import { drawFace } from "@/lib/face-draw";
-import { beatPulse } from "@/lib/audio-level";
 import type { LoadedPhoto } from "./PhotoStep";
 
 type Drag =
   | { mode: "move"; id: number; sx: number; sy: number; o: Oval }
-  | { mode: "mouth"; id: number }
   | { mode: "pinch"; ids: number[]; d0: number; a0: number; o: Oval };
 
 export function AdjustStep({
@@ -42,15 +41,8 @@ export function AdjustStep({
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
   }
 
-  function mouthFromPoint(p: { x: number; y: number }, ov: Oval) {
-    const r = (-ov.rot * Math.PI) / 180;
-    const dx = p.x - ov.cx, dy = p.y - ov.cy;
-    const ly = dx * Math.sin(r) + dy * Math.cos(r);
-    const hh = ov.w * OVAL_RATIO;
-    return Math.min(0.92, Math.max(0.5, (ly + hh / 2) / hh));
-  }
 
-  function onDown(e: React.PointerEvent, mode: "move" | "mouth") {
+  function onDown(e: React.PointerEvent) {
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     const p = toImg(e);
@@ -58,8 +50,6 @@ export function AdjustStep({
     if (pointers.current.size >= 2) {
       const [a, b] = [...pointers.current.values()];
       drag.current = { mode: "pinch", ids: [...pointers.current.keys()], d0: Math.hypot(b.x - a.x, b.y - a.y), a0: Math.atan2(b.y - a.y, b.x - a.x), o: oRef.current };
-    } else if (mode === "mouth") {
-      drag.current = { mode: "mouth", id: e.pointerId };
     } else {
       drag.current = { mode: "move", id: e.pointerId, sx: p.x, sy: p.y, o: oRef.current };
     }
@@ -72,8 +62,6 @@ export function AdjustStep({
     if (!d) return;
     if (d.mode === "move" && d.id === e.pointerId) {
       setO({ ...d.o, cx: d.o.cx + p.x - d.sx, cy: d.o.cy + p.y - d.sy });
-    } else if (d.mode === "mouth" && d.id === e.pointerId) {
-      setO((cur) => ({ ...cur, mouth: mouthFromPoint(p, cur) }));
     } else if (d.mode === "pinch") {
       const a = pointers.current.get(d.ids[0]), b = pointers.current.get(d.ids[1]);
       if (!a || !b) return;
@@ -101,7 +89,6 @@ export function AdjustStep({
     let raf = 0;
     const cv = preview.current!;
     const ctx = cv.getContext("2d")!;
-    const t0 = performance.now();
     let cropped = cropFace(photo.canvas, oRef.current);
     let last = oRef.current;
     const loop = () => {
@@ -109,13 +96,12 @@ export function AdjustStep({
         last = oRef.current;
         cropped = cropFace(photo.canvas, last);
       }
-      const t = (performance.now() - t0) / 1000;
       ctx.clearRect(0, 0, cv.width, cv.height);
       const pw = cv.width * 0.74, ph = pw * OVAL_RATIO;
-      const cx = cv.width / 2, cy = cv.height * 0.56;
-      ctx.fillStyle = "#f4f4f4";
-      const clip = ellipsePoly(cx, cy, pw / 2, ph / 2, 0);
-      drawFace(ctx, cropped.canvas, cropped.mouthLine, { x: cx, y: cy, w: pw, h: ph, rot: 0 }, 0.7 * beatPulse(t, 112), 1.5 * Math.sin(t * 2.8), clip);
+      const cx = cv.width / 2, cy = cv.height * 0.6;
+      // la cara entera dentro de la forma del duende, con su gorro encima
+      drawFace(ctx, cropped.canvas, null, { x: cx, y: cy, w: pw, h: ph, rot: 0 }, 0, 0, elfPoly(cx, cy, pw));
+      drawHat(ctx, cx, cy + ELF_TOP * ph, pw);
       raf = requestAnimationFrame(loop);
     };
     loop();
@@ -127,7 +113,7 @@ export function AdjustStep({
     if (!n) return setMsg("Escribe tu nombre");
     setBusy(true);
     setMsg(null);
-    const { canvas, mouthLine } = cropFace(photo.canvas, o);
+    const { canvas, mouthLine } = cropFace(photo.canvas, o); // la línea de boca ya no se usa (se guarda la de siempre)
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
     if (!blob) {
       setBusy(false);
@@ -138,24 +124,24 @@ export function AdjustStep({
     if (err) setMsg(err);
   }
 
-  const mouthY = o.cy - h / 2 + o.mouth * h;
+  const brim = ELF_TOP * h; // ala del gorro, relativa al centro
   const stroke = Math.max(2, W / 260);
 
   return (
     <div className="mt-5">
       <p className="font-display text-xs font-semibold tracking-widest text-oro">PASO 2</p>
-      <h1 className="font-display mt-1 text-2xl font-bold text-oro">Ajusta tu cara y marca la boca</h1>
+      <h1 className="font-display mt-1 text-2xl font-bold text-oro">Ajusta tu cara</h1>
       <p className="mt-1 text-sm text-hielo">
-        Arrastra el óvalo para moverlo; con dos dedos lo agrandas y lo giras. Luego mueve la <b className="text-oro">línea dorada</b> justo entre tus labios.
+        Arrastra para mover; con dos dedos agrandas y giras. Deja el <b className="text-oro">gorro a media frente</b> y tu barbilla en el borde de abajo.
       </p>
-      {!photo.detected && <p className="mt-2 rounded-lg bg-white/10 p-2 text-xs text-hielo">No pudimos usar el detector automático: coloca el óvalo a mano.</p>}
+      {!photo.detected && <p className="mt-2 rounded-lg bg-white/10 p-2 text-xs text-hielo">No pudimos usar el detector automático: coloca tu cara a mano.</p>}
 
       <div className="relative mt-3 w-full touch-none select-none overflow-hidden rounded-2xl bg-black" style={{ aspectRatio: `${W}/${H}`, maxHeight: "58vh", marginInline: "auto" }}>
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
           className="absolute inset-0 h-full w-full"
-          onPointerDown={(e) => onDown(e, "move")}
+          onPointerDown={(e) => onDown(e)}
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
@@ -164,17 +150,19 @@ export function AdjustStep({
           <path
             fillRule="evenodd"
             fill="rgba(13,33,96,0.6)"
-            d={`M0 0H${W}V${H}H0Z ${ellipsePoly(o.cx, o.cy, o.w / 2, h / 2, o.rot, 48).map((p, i) => `${i ? "L" : "M"}${p[0]} ${p[1]}`).join("")}Z`}
+            d={`M0 0H${W}V${H}H0Z ${elfPoly(o.cx, o.cy, o.w, o.rot).map((p, i) => `${i ? "L" : "M"}${p[0]} ${p[1]}`).join("")}Z`}
           />
-          <g transform={`rotate(${o.rot} ${o.cx} ${o.cy})`}>
-            <ellipse cx={o.cx} cy={o.cy} rx={o.w / 2} ry={h / 2} fill="transparent" stroke="#fff" strokeWidth={stroke} strokeDasharray={`${stroke * 4} ${stroke * 3}`} />
-            {/* línea de boca: zona táctil ancha + línea visible */}
-            <g onPointerDown={(e) => onDown(e, "mouth")} style={{ cursor: "ns-resize" }}>
-              <rect x={o.cx - o.w * 0.45} y={mouthY - h * 0.07} width={o.w * 0.9} height={h * 0.14} fill="transparent" />
-              <line x1={o.cx - o.w * 0.3} x2={o.cx + o.w * 0.3} y1={mouthY} y2={mouthY} stroke="#f5d27a" strokeWidth={stroke * 2} strokeLinecap="round" />
-              <circle cx={o.cx + o.w * 0.36} cy={mouthY} r={stroke * 5} fill="#f5d27a" stroke="#0d2160" strokeWidth={stroke} />
-              <path d={`M${o.cx + o.w * 0.36} ${mouthY - stroke * 2.6}v${stroke * 5.2}`} stroke="#0d2160" strokeWidth={stroke} />
-            </g>
+          <g transform={`rotate(${o.rot} ${o.cx} ${o.cy})`} pointerEvents="none">
+            <path
+              d={`${elfPoly(o.cx, o.cy, o.w).map((p, i) => `${i ? "L" : "M"}${p[0]} ${p[1]}`).join("")}Z`}
+              fill="transparent" stroke="#fff" strokeWidth={stroke} strokeDasharray={`${stroke * 4} ${stroke * 3}`}
+            />
+            {/* el gorro del duende: lo que queda debajo no se ve */}
+            <path
+              d={`M${o.cx - o.w * 0.62} ${o.cy + brim} Q${o.cx} ${o.cy + brim + h * 0.06} ${o.cx + o.w * 0.62} ${o.cy + brim} L${o.cx + o.w * 0.5} ${o.cy + brim - h * 0.12} L${o.cx + o.w * 0.3} ${o.cy + brim - h * 0.17} Q${o.cx} ${o.cy + brim - h * 0.75} ${o.cx - o.w * 0.3} ${o.cy + brim - h * 0.17} L${o.cx - o.w * 0.5} ${o.cy + brim - h * 0.12}Z`}
+              fill="rgba(92,58,30,0.82)" stroke="#f5d27a" strokeWidth={stroke}
+            />
+            <path d={`M${o.cx - o.w * 0.5} ${o.cy + brim - h * 0.08}Q${o.cx} ${o.cy + brim - h * 0.01} ${o.cx + o.w * 0.5} ${o.cy + brim - h * 0.08}`} fill="none" stroke="#f5c542" strokeWidth={stroke * 3} />
           </g>
         </svg>
       </div>
@@ -207,4 +195,26 @@ export function AdjustStep({
       <button onClick={onBack} className="mt-3 w-full py-2 text-sm font-semibold text-hielo2 underline">Usar otra foto</button>
     </div>
   );
+}
+
+/** Gorro sencillo para la vista previa (ala a la altura y, ancho de cara w). */
+function drawHat(ctx: CanvasRenderingContext2D, cx: number, y: number, w: number) {
+  ctx.save();
+  ctx.fillStyle = "#5c3a1e";
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.62, y);
+  ctx.quadraticCurveTo(cx, y + w * 0.07, cx + w * 0.62, y);
+  ctx.lineTo(cx + w * 0.5, y - w * 0.13);
+  ctx.lineTo(cx + w * 0.3, y - w * 0.18);
+  ctx.quadraticCurveTo(cx, y - w * 0.8, cx - w * 0.3, y - w * 0.18);
+  ctx.lineTo(cx - w * 0.5, y - w * 0.13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#f5c542";
+  ctx.lineWidth = w * 0.06;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.5, y - w * 0.09);
+  ctx.quadraticCurveTo(cx, y - w * 0.01, cx + w * 0.5, y - w * 0.09);
+  ctx.stroke();
+  ctx.restore();
 }

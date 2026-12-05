@@ -1,23 +1,23 @@
 {
- "_nota": "Reencuadre a mano de las fotos de la demo (px del recorte 256x320): centro x, mentón y ancho de la cara. La boca es la que marcó cada persona. Las fotos originales no se modifican.",
+ "_nota": "Reencuadre a mano de las fotos de esta demo (px de la foto guardada 256x320): centro x, barbilla y ancho de la cara, con la forma de la cara del duende. Las fotos originales no se modifican.",
  "47b8ed99-dd89-45c0-9200-9df191021a10-1796248485865.png": {
   "cx": 130,
-  "chin": 292,
-  "w": 185
+  "chin": 283,
+  "w": 213
  },
  "3215baa1-40de-4932-9b85-1f5cace22fa4-1796248632566.png": {
-  "cx": 130,
-  "chin": 288,
-  "w": 184
+  "cx": 131,
+  "chin": 290,
+  "w": 226
  },
  "57ae6dad-0c29-4f07-9519-a79ca9090e5e-1796248734692.png": {
-  "cx": 128,
-  "chin": 257,
-  "w": 150
+  "cx": 134,
+  "chin": 273,
+  "w": 194
  },
  "32009f77-a7e6-472b-9fb6-d069f29943f9-1796248849457.png": {
-  "cx": 139,
-  "chin": 302,
-  "w": 155
+  "cx": 134,
+  "chin": 314,
+  "w": 205
  }
 }
