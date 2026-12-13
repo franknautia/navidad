@@ -5,7 +5,7 @@ import { useRoom } from "@/lib/useRoom";
 import { Qr } from "@/components/Qr";
 import { ElfAvatar, Garland, Snow, UsilLogo } from "@/components/Decor";
 import { bakeFilter, drawSoftFace, loadFaceBitmap, type FaceSource } from "@/lib/face-draw";
-import { fillSides } from "@/lib/face-fill";
+import { prepareFace } from "@/lib/face-fill";
 import { fitFace, type ManualFit } from "@/lib/face-fit";
 import { AudioLevel } from "@/lib/audio-level";
 import type { Participant, Positions } from "@/lib/types";
@@ -83,19 +83,23 @@ export default function Pantalla() {
 
   // Precarga de caras: cada vez que alguien entra, se descarga y decodifica su cara.
   const [facesReady, setFacesReady] = useState(0);
+  const pendingRef = useRef(new Set<string>());
   useEffect(() => {
     let changed = false;
     Promise.all(
       ready.map(async (p) => {
-        if (!p.face_path || !p.face_url || facesRef.current.has(p.face_path)) return;
+        if (!p.face_path || !p.face_url || facesRef.current.has(p.face_path) || pendingRef.current.has(p.face_path)) return;
+        pendingRef.current.add(p.face_path); // una sola preparación por cara aunque el estado se actualice mientras tanto
         try {
           const fixes = await (fixesRef.current ??= fetch("/demo/face-fixes.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})) as Promise<Record<string, ManualFit>>);
-          // encuadre → relleno de costados (el fondo de la foto pasa a sombra) → filtro
-          const img = await fillSides(await fitFace(await loadFaceBitmap(p.face_url), fixes[p.face_path.split("/").pop()!]));
+          // encuadre → color y relleno de costados (el fondo de la foto pasa a sombra) → filtro
+          const img = await prepareFace(await fitFace(await loadFaceBitmap(p.face_url), fixes[p.face_path.split("/").pop()!]));
           facesRef.current.set(p.face_path, bakeFilter(img));
           changed = true;
         } catch (e) {
           console.warn("cara", e);
+        } finally {
+          pendingRef.current.delete(p.face_path);
         }
       }),
     ).then(() => changed && setFacesReady((n) => n + 1));
@@ -132,7 +136,7 @@ export default function Pantalla() {
         const k = 1.02 + (feather * 0.8) / (fw / 2);
         const clip = e.poly.map(([px, py]) => [cx + (px * sx - cx) * k, cy + (py * sy - cy) * k]);
         // la cara se dibuja entera, sin cortes en la boca; "a" < 1 = está apareciendo u ocultándose
-        drawSoftFace(ctx, layer, img, { x: cx, y: cy, w: fw, h: e.h * sy, rot }, clip, feather, e.a ?? 1);
+        drawSoftFace(ctx, layer, img, { x: cx, y: cy, w: fw, h: e.h * sy, rot }, clip, feather, e.a ?? 1, e.k ?? 1);
       }
     },
     [positions],

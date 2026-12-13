@@ -39,5 +39,5 @@ export type Detections = {
   tracks: { id: number; start: number; end: number; count: number }[];
 };
 export type Marks = { slots: Record<string, number>; maxGap?: number; cuts?: number[] /* inicio de cada toma */ };
-export type SlotPos = { slot: number; x: number; y: number; w: number; h: number; rot: number; poly: number[][]; interp?: boolean; hat?: number /* inclinación del gorro (grados) */; z?: number /* orden: más alto = adelante */; hidden?: boolean /* tapado por otro duende */; a?: number /* opacidad (< 1 al aparecer u ocultarse dentro de una toma) */ };
+export type SlotPos = { slot: number; x: number; y: number; w: number; h: number; rot: number; poly: number[][]; interp?: boolean; hat?: number /* inclinación del gorro (grados) */; z?: number /* orden: más alto = adelante */; hidden?: boolean /* tapado por otro duende */; a?: number /* opacidad (< 1 al aparecer u ocultarse dentro de una toma) */; k?: number /* luz de la toma (< 1 = escena más oscura) */ };
 export type Positions = { fps: number; width: number; height: number; slots: number; frameCount: number; frames: SlotPos[][] };

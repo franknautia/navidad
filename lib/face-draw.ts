@@ -57,6 +57,7 @@ export function drawFace(
  * Igual que drawFace, pero con el borde difuminado y opacidad: la cara se pinta en una capa
  * aparte, se le borra suavemente el borde (feather px) y la capa se pega sobre el video.
  * El borde se borra con trazos sobre el contorno (funciona en todos los navegadores, sin ctx.filter).
+ * light < 1 oscurece la cara (luz de la toma).
  */
 export function drawSoftFace(
   ctx: CanvasRenderingContext2D,
@@ -66,6 +67,7 @@ export function drawSoftFace(
   clip: number[][],
   feather: number,
   alpha = 1,
+  light = 1,
 ) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const [x, y] of clip) {
@@ -88,6 +90,18 @@ export function drawSoftFace(
   l.clearRect(0, 0, w, h);
   l.setTransform(1, 0, 0, 1, -x0, -y0);
   drawFace(l, img, null, p, 0, 0, clip);
+  if (light < 0.995) {
+    // la cara toma la luz de la escena: en las tomas oscuras se oscurece un poco
+    const v = Math.round(255 * light);
+    l.globalCompositeOperation = "multiply";
+    l.fillStyle = `rgb(${v},${v},${v})`;
+    l.beginPath();
+    l.moveTo(clip[0][0], clip[0][1]);
+    for (let i = 1; i < clip.length; i++) l.lineTo(clip[i][0], clip[i][1]);
+    l.closePath();
+    l.fill();
+    l.globalCompositeOperation = "source-over";
+  }
   if (feather > 0.5) {
     l.globalCompositeOperation = "destination-out";
     l.lineJoin = "round";

@@ -3,7 +3,14 @@ import type { ImageSegmenter } from "@mediapipe/tasks-vision";
 import type { FaceSource } from "./face-draw";
 
 /**
- * Relleno de costados: el fondo de la foto que cae dentro de la forma del duende (una pared
+ * Prepara cada cara para la pantalla con una sola segmentación:
+ *
+ * 1. Color: la luz de cada foto es distinta (una sale rosada, otra fría, otra amarillenta). Se mide
+ *    el tono de la piel de la cara y se acerca un 40 % a un tono de piel neutro, sin cambiar qué tan
+ *    clara u oscura es la piel (la luminosidad se conserva). Si la foto está muy oscura, se aclara
+ *    un poco (máx. 25 %).
+ *
+ * 2. Relleno de costados: el fondo de la foto que cae dentro de la forma del duende (una pared
  * blanca, una ventana) se reemplaza por los colores de la propia persona extendidos hacia afuera
  * y oscurecidos lejos de ella, como la sombra del gorro sobre la cara.
  *
@@ -33,6 +40,43 @@ function getSegmenter() {
 
 // clases del modelo: 0 fondo, 1 pelo, 2 piel del cuerpo, 3 piel de la cara, 4 ropa, 5 accesorios
 const PERSON = [1, 2, 3, 5];
+const FACE_SKIN = 3;
+// tono de piel neutro (proporciones R/G y B/G de la piel bajo luz blanca)
+const SKIN_RG = 1.33, SKIN_BG = 0.8;
+const BALANCE = 0.4; // cuánto se acerca cada foto a ese tono
+
+/** Ganancias R, G, B para corregir el tono de la luz de la foto, medidas en la piel de la cara. */
+function colorGains(d: Uint8ClampedArray, skin: Float32Array, mw: number, mh: number, W: number, H: number): [number, number, number] {
+  let R = 0, G = 0, B = 0, n = 0;
+  const Y: number[] = [];
+  for (let y = 0; y < H; y += 2)
+    for (let x = 0; x < W; x += 2) {
+      if (skin[Math.floor((y * mh) / H) * mw + Math.floor((x * mw) / W)] < 0.8) continue;
+      const i = (y * W + x) * 4;
+      R += d[i];
+      G += d[i + 1];
+      B += d[i + 2];
+      n++;
+      Y.push(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]);
+    }
+  if (n < 500 || G <= 0) return [1, 1, 1]; // poca piel visible: no se toca
+  const rg = R / G, bg = B / G;
+  const clampG = (v: number) => Math.min(1.12, Math.max(0.88, v));
+  let gr = clampG(Math.pow(SKIN_RG / rg, BALANCE)), gb = clampG(Math.pow(SKIN_BG / bg, BALANCE)), gg = 1;
+  // misma luminosidad de la piel que antes
+  const mR = R / n, mG = G / n, mB = B / n;
+  const y0 = 0.2126 * mR + 0.7152 * mG + 0.0722 * mB;
+  const y1 = 0.2126 * mR * gr + 0.7152 * mG * gg + 0.0722 * mB * gb;
+  let k = y0 / y1;
+  // foto oscura (las luces de la piel no llegan a 140): se aclara un poco
+  Y.sort((a, b) => a - b);
+  const p95 = Y[Math.floor(Y.length * 0.95)];
+  if (p95 < 140) k *= Math.min(1.25, 140 / Math.max(1, p95));
+  gr *= k;
+  gg *= k;
+  gb *= k;
+  return [gr, gg, gb];
+}
 
 function canvas(w: number, h: number) {
   const c = document.createElement("canvas");
@@ -85,7 +129,7 @@ function pushPull(rgb: Float32Array, a: Float32Array, w: number, h: number) {
   return levels[0].rgb;
 }
 
-export async function fillSides(src: FaceSource): Promise<FaceSource> {
+export async function prepareFace(src: FaceSource): Promise<FaceSource> {
   try {
     const seg = await getSegmenter();
     const W = src.width, H = src.height;
@@ -100,6 +144,7 @@ export async function fillSides(src: FaceSource): Promise<FaceSource> {
     }
     const mw = masks[0].width, mh = masks[0].height;
     const arr = PERSON.map((k) => masks[k].getAsFloat32Array());
+    const skin = masks[FACE_SKIN].getAsFloat32Array();
     const small = canvas(mw, mh);
     const sctx = small.getContext("2d")!;
     const si = sctx.createImageData(mw, mh);
@@ -112,8 +157,10 @@ export async function fillSides(src: FaceSource): Promise<FaceSource> {
       si.data[i * 4] = si.data[i * 4 + 1] = si.data[i * 4 + 2] = p * 255;
       si.data[i * 4 + 3] = 255;
     }
-    masks.forEach((m) => m.close());
-    if (person < mw * mh * 0.15) return src; // el modelo no ve a nadie: mejor no tocar
+    if (person < mw * mh * 0.15) {
+      masks.forEach((m) => m.close());
+      return src; // el modelo no ve a nadie: mejor no tocar
+    }
     sctx.putImageData(si, 0, 0);
     // máscara al tamaño de la cara: suave para mezclar y muy suave para la sombra
     const read = (blur: number) => {
@@ -127,6 +174,9 @@ export async function fillSides(src: FaceSource): Promise<FaceSource> {
     const fd = read(Math.round(W / 28));
     const img = ctx.getImageData(0, 0, W, H);
     const d = img.data;
+    const [gr, gg, gb] = colorGains(d, skin, mw, mh, W, H);
+    masks.forEach((m) => m.close());
+    console.info("cara color", [gr, gg, gb].map((g) => g.toFixed(3)).join(" "));
     const a = new Float32Array(W * H), rgb = new Float32Array(W * H * 3);
     for (let i = 0; i < W * H; i++) {
       a[i] = md[i * 4] > 153 ? 1 : 0; // solo lo que es claramente persona alimenta el relleno
@@ -137,14 +187,18 @@ export async function fillSides(src: FaceSource): Promise<FaceSource> {
     const fill = pushPull(rgb, a, W, H);
     for (let i = 0; i < W * H; i++) {
       const m = Math.min(1, Math.max(0, (md[i * 4] / 255 - 0.15) / 0.6));
-      if (m >= 1) continue;
-      const shade = 0.55 + 0.45 * (fd[i * 4] / 255); // más oscuro lejos de la persona
-      for (let k = 0; k < 3; k++) d[i * 4 + k] = d[i * 4 + k] * m + fill[i * 3 + k] * shade * (1 - m);
+      if (m < 1) {
+        const shade = 0.55 + 0.45 * (fd[i * 4] / 255); // más oscuro lejos de la persona
+        for (let k = 0; k < 3; k++) d[i * 4 + k] = d[i * 4 + k] * m + fill[i * 3 + k] * shade * (1 - m);
+      }
+      d[i * 4] *= gr; // Uint8ClampedArray: se recorta solo a 0–255
+      d[i * 4 + 1] *= gg;
+      d[i * 4 + 2] *= gb;
     }
     ctx.putImageData(img, 0, 0);
     return c;
   } catch (e) {
-    console.warn("relleno de costados", e);
+    console.warn("preparar cara", e);
     return src;
   }
 }
