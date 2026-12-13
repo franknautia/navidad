@@ -25,6 +25,7 @@ function Icono({ tipo, grande = false }: { tipo: Pieza["tipo"]; grande?: boolean
 /** «Así nació nuestra decoración»: polaroids que flotan y, cada 5 s, una pieza destacada al centro. */
 export function Collage({ onSalir, fondo = false }: { onSalir: () => void; fondo?: boolean }) {
   const [piezas, setPiezas] = useState<Pieza[]>([]);
+  const [musica, setMusica] = useState(""); // id de un video de YouTube que solo se escucha
   const [i, setI] = useState(0);
   const [dur, setDur] = useState(5);
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -37,6 +38,7 @@ export function Collage({ onSalir, fondo = false }: { onSalir: () => void; fondo
         const l = (Array.isArray(j?.piezas) ? j.piezas : []).filter((p: Pieza) => p && typeof p.titulo === "string")
           .map((p: Pieza) => ({ archivo: String(p.archivo ?? ""), tipo: p.tipo === "video" ? "video" : "foto", titulo: p.titulo, etapa: String(p.etapa ?? "") }) as Pieza);
         if (vivo) setPiezas(l.length ? l : EJEMPLO);
+        if (vivo && typeof j?.musica === "string" && /^[\w-]{11}$/.test(j.musica)) setMusica(j.musica);
       })
       .catch(() => vivo && setPiezas(EJEMPLO));
     return () => { vivo = false; };
@@ -59,6 +61,14 @@ export function Collage({ onSalir, fondo = false }: { onSalir: () => void; fondo
 
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#0D2160", color: "#FFFFFF" }} data-vista="collage" onClick={fondo ? onSalir : undefined}>
+      {/* Música de fondo: el reproductor está en la página pero no se ve ni se puede tocar. */}
+      {musica && (
+        <iframe
+          title="Música de fondo" data-musica={musica} tabIndex={-1} aria-hidden="true" allow="autoplay; encrypted-media"
+          src={`https://www.youtube-nocookie.com/embed/${musica}?autoplay=1&loop=1&playlist=${musica}&controls=0&playsinline=1&rel=0`}
+          style={{ position: "absolute", left: 0, top: 0, width: 200, height: 200, opacity: 0, pointerEvents: "none", border: 0 }}
+        />
+      )}
       {n > 0 && LUGARES.map((s, k) => {
         const p = piezas[k % n];
         const w = 150 + ((k * 37) % 4) * 22, h = Math.round(w * (k % 3 === 0 ? 1.25 : 0.75));
