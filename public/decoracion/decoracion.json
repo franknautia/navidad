@@ -1,6 +1,6 @@
 {
- "nota": "Fotos (JPG) y videos cortos (MP4 sin audio) del armado, en esta misma carpeta. 'archivo' es el nombre del archivo; 'tipo' es foto o video. 'musica' es el id de un video de YouTube que suena de fondo (solo audio); déjalo vacío para que no suene nada.",
- "musica": "sV5XtWX2MaM",
+ "nota": "Fotos (JPG) y videos cortos (MP4 sin audio) del armado, en esta misma carpeta. 'archivo' es el nombre del archivo; 'tipo' es foto o video. 'musica' es un archivo de audio de esta carpeta (o el id de un video de YouTube) que suena de fondo; déjalo vacío para que no suene nada.",
+ "musica": "musica.m4a",
  "piezas": [
   {
    "archivo": "01-cortando-letras.jpg",

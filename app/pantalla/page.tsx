@@ -35,6 +35,7 @@ export default function Pantalla() {
   // La tarjeta del video abre el panel del anfitrión: ahí se ve quién se conectó, se elige el video y se lanza.
   const alPanel = useCallback(() => {
     (window as Window & { __nvDesdeInicio?: boolean }).__nvDesdeInicio = true;
+    try { sessionStorage.setItem("nv-desde-inicio", "1"); } catch {} // sobrevive al ingreso con clave
     router.push("/admin");
   }, [router]);
   useEffect(() => { router.prefetch("/pantalla/video"); router.prefetch("/admin"); }, [router]);

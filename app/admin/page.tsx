@@ -20,7 +20,9 @@ export default function AdminPage() {
   useEffect(() => {
     setOrigin(publicOrigin());
     // Si se llegó desde el inicio (tarjeta del video), lo normal es ver el video en esta misma pantalla.
-    setAqui(!!(window as Window & { __nvDesdeInicio?: boolean }).__nvDesdeInicio);
+    let guardado = false;
+    try { guardado = sessionStorage.getItem("nv-desde-inicio") === "1"; } catch {}
+    setAqui(guardado || !!(window as Window & { __nvDesdeInicio?: boolean }).__nvDesdeInicio);
     router.prefetch("/pantalla/video");
     fetch("/demo/positions.json").then((r) => r.json()).then((p) => p.slots && setSlots(p.slots)).catch(() => {});
   }, [router]);

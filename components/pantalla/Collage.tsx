@@ -25,7 +25,7 @@ function Icono({ tipo, grande = false }: { tipo: Pieza["tipo"]; grande?: boolean
 /** «Así nació nuestra decoración»: polaroids que flotan y, cada 5 s, una pieza destacada al centro. */
 export function Collage({ onSalir, fondo = false }: { onSalir: () => void; fondo?: boolean }) {
   const [piezas, setPiezas] = useState<Pieza[]>([]);
-  const [musica, setMusica] = useState(""); // id de un video de YouTube que solo se escucha
+  const [musica, setMusica] = useState(""); // archivo de audio de esta carpeta, o id de un video de YouTube que solo se escucha
   const [i, setI] = useState(0);
   const [dur, setDur] = useState(5);
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -38,11 +38,23 @@ export function Collage({ onSalir, fondo = false }: { onSalir: () => void; fondo
         const l = (Array.isArray(j?.piezas) ? j.piezas : []).filter((p: Pieza) => p && typeof p.titulo === "string")
           .map((p: Pieza) => ({ archivo: String(p.archivo ?? ""), tipo: p.tipo === "video" ? "video" : "foto", titulo: p.titulo, etapa: String(p.etapa ?? "") }) as Pieza);
         if (vivo) setPiezas(l.length ? l : EJEMPLO);
-        if (vivo && typeof j?.musica === "string" && /^[\w-]{11}$/.test(j.musica)) setMusica(j.musica);
+        if (vivo && typeof j?.musica === "string" && /^[\w.-]{4,60}$/.test(j.musica)) setMusica(j.musica);
       })
       .catch(() => vivo && setPiezas(EJEMPLO));
     return () => { vivo = false; };
   }, []);
+
+  // Música desde un archivo: empieza sola; si el navegador aún no deja sonar (nadie tocó la pantalla), arranca con el primer toque.
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const esArchivo = /\.(m4a|mp3|ogg|weba)$/i.test(musica);
+  useEffect(() => {
+    const a = audio.current;
+    if (!a || !esArchivo) return;
+    a.volume = 0.8;
+    const toca = () => { a.play().catch(() => {}); };
+    a.play().catch(() => window.addEventListener("pointerdown", toca, { once: true }));
+    return () => { window.removeEventListener("pointerdown", toca); a.pause(); };
+  }, [musica, esArchivo]);
 
   const n = piezas.length;
   const actual = n ? piezas[i % n] : null;
@@ -61,8 +73,9 @@ export function Collage({ onSalir, fondo = false }: { onSalir: () => void; fondo
 
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#0D2160", color: "#FFFFFF" }} data-vista="collage" onClick={fondo ? onSalir : undefined}>
-      {/* Música de fondo: el reproductor está en la página pero no se ve ni se puede tocar. */}
-      {musica && (
+      {/* Música de fondo: suena pero no se ve. */}
+      {musica && esArchivo && <audio ref={audio} data-musica={musica} src={`/decoracion/${encodeURIComponent(musica)}`} loop preload="auto" />}
+      {musica && !esArchivo && (
         <iframe
           title="Música de fondo" data-musica={musica} tabIndex={-1} aria-hidden="true" allow="autoplay; encrypted-media"
           src={`https://www.youtube-nocookie.com/embed/${musica}?autoplay=1&loop=1&playlist=${musica}&controls=0&playsinline=1&rel=0`}

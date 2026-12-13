@@ -1,12 +1,11 @@
 "use client";
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 export function LoginForm({ kind, title }: { kind: "demo" | "admin"; title: string }) {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const router = useRouter();
   const next = useSearchParams().get("next") || (kind === "admin" ? "/admin" : "/pantalla");
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -15,8 +14,8 @@ export function LoginForm({ kind, title }: { kind: "demo" | "admin"; title: stri
     const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: pw, kind }) });
     setBusy(false);
     if (!r.ok) return setErr("Contraseña incorrecta");
-    router.replace(next.startsWith("/") ? next : "/");
-    router.refresh();
+    // Carga completa: así no se reutiliza la redirección al acceso que el navegador ya tenía guardada.
+    window.location.assign(next.startsWith("/") && !next.startsWith("//") ? next : "/");
   }
   return (
     <main className="flex min-h-dvh items-center justify-center p-6">
