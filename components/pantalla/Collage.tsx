@@ -81,13 +81,13 @@ export function Collage({ onSalir, fondo = false }: { onSalir: () => void; fondo
       {actual && (
         <div key={i} style={{ position: "absolute", left: "50%", top: 150, marginLeft: -390 }}>
           <div className="nv-feat" style={{ width: 780, padding: "16px 16px 20px", background: "#FFFFFF", boxShadow: "0 30px 70px rgba(0,0,0,.6)", ["--dur" as string]: `${dur}s` }}>
-            <div style={{ position: "relative", height: 470, background: COLORES[(i % n) % COLORES.length], display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, overflow: "hidden" }}>
+            <div style={{ position: "relative", height: 470, background: actual.archivo ? "#0D2160" : COLORES[(i % n) % COLORES.length], display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, overflow: "hidden" }}>
               {!actual.archivo ? <Icono tipo={actual.tipo} grande />
                 : actual.tipo === "video"
-                  ? <video src={ruta(actual)} muted autoPlay playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  ? <video src={ruta(actual)} muted autoPlay playsInline style={{ width: "100%", height: "100%", objectFit: "contain" }}
                       onLoadedMetadata={(e) => { const t = e.currentTarget.duration; if (isFinite(t) && t < 8) programa(Math.max(3, t)); }} />
                   // eslint-disable-next-line @next/next/no-img-element
-                  : <img src={ruta(actual)} alt={actual.titulo} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+                  : <img src={ruta(actual)} alt={actual.titulo} style={{ width: "100%", height: "100%", objectFit: "contain" }} />}
               {actual.tipo === "video" && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 8, background: "rgba(0,0,0,.35)" }}><div className="nv-play" style={{ height: 8, background: "#F5D27A", ["--dur" as string]: `${dur}s` }} /></div>}
             </div>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16, marginTop: 14, color: "#0D2160" }}>

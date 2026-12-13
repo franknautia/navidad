@@ -11,11 +11,18 @@ export function useRoom(code: string | null) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const refresh = useCallback(async () => {
-    const r = await fetch(code ? `/api/rooms/${encodeURIComponent(code)}` : "/api/rooms/current", { cache: "no-store" });
+    let r: Response;
+    try {
+      r = await fetch(code ? `/api/rooms/${encodeURIComponent(code)}` : "/api/rooms/current", { cache: "no-store" });
+    } catch {
+      setError("Sin conexión"); // se conserva lo último que se sabía; el respaldo de 15 s vuelve a intentar
+      return;
+    }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
       setError(j.error ?? "Error");
-      setState({ room: null, participants: [] });
+      // «Sala actual» (pantalla y panel): un fallo pasajero no es «no hay sala»; se conserva el último estado bueno.
+      if (code) setState({ room: null, participants: [] });
       return;
     }
     setError(null);

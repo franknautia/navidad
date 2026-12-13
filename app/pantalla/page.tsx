@@ -40,15 +40,15 @@ export default function Pantalla() {
   useEffect(() => { router.prefetch("/pantalla/video"); router.prefetch("/admin"); }, [router]);
 
   // Si el anfitrión lanza el video de los duendes mientras se ve el inicio o el collage, la pantalla va sola al video.
-  const { state } = useRoom(null);
+  const { state, error } = useRoom(null);
   const room = state?.room ?? null;
   const lanzado = room?.status === "playing" ? `${room.id}:${room.play_started_at}` : "";
   const antes = useRef<string | null>(null);
   useEffect(() => {
-    if (!state) return;
+    if (!state || error) return; // un fallo de lectura no cuenta como «se lanzó»
     if (antes.current !== null && lanzado && lanzado !== antes.current && vista !== "juego") alVideo();
     antes.current = lanzado;
-  }, [state, lanzado, vista, alVideo]);
+  }, [state, error, lanzado, vista, alVideo]);
 
   // El primer toque pone la pantalla completa (queda así al pasar al video).
   const primerToque = () => {

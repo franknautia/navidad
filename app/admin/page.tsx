@@ -8,7 +8,7 @@ import { Qr } from "@/components/Qr";
 import { ElfAvatar, UsilLogo } from "@/components/Decor";
 
 export default function AdminPage() {
-  const { state, refresh } = useRoom(null);
+  const { state, error, refresh } = useRoom(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [slots, setSlots] = useState(5);
@@ -55,11 +55,12 @@ export default function AdminPage() {
 
   // La sala se abre sola al entrar: el anfitrión ve de inmediato quién se conecta.
   useEffect(() => {
-    if (!state || state.room || autoOpened.current) return;
+    // Solo si se leyó bien y de verdad no hay sala: abrir una nueva cierra la anterior (con sus fotos).
+    if (!state || error || state.room || autoOpened.current) return;
     autoOpened.current = true;
     call("open", "/api/admin/rooms", { method: "POST", body: JSON.stringify({ size: slots }) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, [state, error]);
 
   const link = room ? `${origin}/s/${room.code}` : "";
   const launchLabel = room
@@ -90,7 +91,7 @@ export default function AdminPage() {
               autoOpened.current && !busy ? (
                 <button onClick={open} className="mt-4 rounded-xl bg-usil px-8 py-4 font-display text-lg font-semibold text-white">Abrir sala</button>
               ) : (
-                <p className="mt-3 text-slate-600">Preparando la sala…</p>
+                <p className="mt-3 text-slate-600">{error && !state ? "No se pudo leer la sala. Reintentando…" : "Preparando la sala…"}</p>
               )
             ) : (
               <>

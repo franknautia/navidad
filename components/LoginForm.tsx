@@ -7,7 +7,7 @@ export function LoginForm({ kind, title }: { kind: "demo" | "admin"; title: stri
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
-  const next = useSearchParams().get("next") || (kind === "admin" ? "/admin" : "/");
+  const next = useSearchParams().get("next") || (kind === "admin" ? "/admin" : "/pantalla");
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
