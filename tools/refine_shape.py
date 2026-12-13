@@ -24,9 +24,20 @@ MANUAL_PEEK = [(1, 151, 157)]
 MANUAL_INTERP = [(3, 128, 134), (0, 388, 389)]
 
 
+# (desde, hasta, {puesto: puesto correcto}): revisado a mano. En la toma 301–338 un duende pasa
+# por detrás del otro; el detector unió las dos caras y a partir del 303 le dio al de adelante el
+# puesto del de atrás. Aquí cada duende conserva un solo puesto en toda la toma.
+MANUAL_RESLOT = [(301, 302, {3: 4, 2: 3})]
+
+
 def fix_jumps(pos):
     def find(fi, slot):
         return next((e for e in pos["frames"][fi] if e["slot"] == slot), None)
+
+    for a, b, m in MANUAL_RESLOT:
+        for fi in range(a, b + 1):
+            for e in pos["frames"][fi]:
+                e["slot"] = m.get(e["slot"], e["slot"])
 
     for slot, a, b in MANUAL_INTERP:
         e0, e1 = find(a - 1, slot), find(b + 1, slot)

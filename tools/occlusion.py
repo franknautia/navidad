@@ -12,6 +12,8 @@ import json
 import cv2
 import numpy as np
 
+from elf_shape import elf_mask
+
 DIR = "public/demo"
 MIN_LEFT = 0.08  # fracción de la cara que debe quedar a la vista
 
@@ -31,7 +33,7 @@ def main():
     H, W = pos["height"], pos["width"]
     k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
     cap = cv2.VideoCapture(f"{DIR}/arbol_christmas.mp4")
-    clipped = hidden = 0
+    clipped = hidden = freed = 0
     for fi in range(len(F)):
         ok, fr = cap.read()
         if not ok:
@@ -44,6 +46,22 @@ def main():
             m = np.zeros((H, W), np.uint8)
             cv2.fillPoly(m, [np.array(e["poly"], np.int32)], 255)
             masks[id(e)] = m
+        # la cara de adelante no se pinta sobre la silueta de una de atrás (antes se "comía" la cara
+        # del duende que asoma por detrás y las fotos se veían cruzadas)
+        for e in v:
+            mine = masks[id(e)]
+            cut = np.zeros((H, W), np.uint8)
+            for o in v:
+                if o is not e and o.get("z", 0) < e.get("z", 0) and not o.get("peek"):
+                    cut = cv2.bitwise_or(cut, cv2.bitwise_and(elf_mask(H, W, o, 1.0), cv2.bitwise_not(elf_mask(H, W, e, 1.08))))
+            if cv2.countNonZero(cv2.bitwise_and(mine, cut)) < 12:
+                continue
+            poly = to_poly(cv2.bitwise_and(mine, cv2.bitwise_not(cut)))
+            if poly:
+                e["poly"] = poly
+                masks[id(e)] = np.zeros((H, W), np.uint8)
+                cv2.fillPoly(masks[id(e)], [np.array(poly, np.int32)], 255)
+                freed += 1
         white = None
         for e in sorted(v, key=lambda e: e.get("z", 0)):
             front = [o for o in v if o is not e and o.get("z", 0) > e.get("z", 0) and not o.get("hidden")]
@@ -72,7 +90,7 @@ def main():
                 cv2.fillPoly(masks[id(e)], [np.array(poly, np.int32)], 255)
                 clipped += 1
     json.dump(pos, open(f"{DIR}/positions.json", "w"), separators=(",", ":"))
-    print(f"caras de atrás recortadas a lo que se ve: {clipped} · ocultas detrás de otra: {hidden}")
+    print(f"caras de atrás recortadas a lo que se ve: {clipped} · ocultas detrás de otra: {hidden} · de adelante que soltaron la cara de atrás: {freed}")
 
 
 if __name__ == "__main__":

@@ -25,7 +25,9 @@ from scipy.ndimage import gaussian_filter1d, median_filter
 
 DIR = "public/demo"
 SIG = 3.0  # suavizado de la corrección (cuadros)
+SIG_TF = 1.0  # ídem cuando la medida viene de la silueta (fit_face_box.py)
 SIG_W = 2.4  # suavizado del tamaño
+TF_SLACK = 0.035  # cuánto puede alejarse el suavizado de la medida con silueta (en veces el ancho)
 K = 72  # radios de la silueta
 MIN_RUN = 4  # tramos visibles/ocultos más cortos se consideran parpadeo
 
@@ -85,10 +87,20 @@ def track(run, G):
         if resp < 0.15 or math.hypot(dx, dy) > 0.6 * a["w"]:
             dx, dy = mx[i] - mx[i - 1], my[i] - my[i - 1]  # flujo dudoso: se usa la medida
         tx[i], ty[i] = tx[i - 1] + dx, ty[i - 1] + dy
-    fx = tx + gaussian_filter1d(mx - tx, SIG, mode="nearest")
-    fy = ty + gaussian_filter1d(my - ty, SIG, mode="nearest")
+    # medida con la silueta del duende (precisa en cada cuadro): suavizado corto, así un tramo de
+    # flujo óptico dudoso (saltos rápidos, desenfoque) no corre la foto de la cara
+    sig = SIG_TF if np.mean([1 if e.get("tf") else 0 for _, e in run]) >= 0.8 else SIG
+    fx = tx + gaussian_filter1d(mx - tx, sig, mode="nearest")
+    fy = ty + gaussian_filter1d(my - ty, sig, mode="nearest")
     fw = gaussian_filter1d(mw, SIG_W, mode="nearest")
     fr = gaussian_filter1d(ratio, SIG_W, mode="nearest")
+    # la medida con la silueta manda: el suavizado solo quita el temblor, nunca despega la foto de
+    # la cara (en caídas y saltos rápidos el promedio en el tiempo la dejaba atrás)
+    tf = np.array([1 if e.get("tf") else 0 for _, e in run], bool)
+    lim = np.maximum(1.0, TF_SLACK * mw)
+    fx = np.where(tf, np.clip(fx, mx - lim, mx + lim), fx)
+    fy = np.where(tf, np.clip(fy, my - lim, my + lim), fy)
+    fw = np.where(tf, np.clip(fw, mw * (1 - TF_SLACK), mw * (1 + TF_SLACK)), fw)
     for i, (_, e) in enumerate(run):
         e["x"], e["y"] = round(float(fx[i]), 1), round(float(fy[i]), 1)
         e["w"] = round(float(fw[i]), 1)

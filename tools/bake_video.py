@@ -48,18 +48,24 @@ def main():
         zone = np.zeros((H, W), np.uint8)
         ents = pos["frames"][fi] if fi < len(pos["frames"]) else []
         for e in ents:
-            cv2.ellipse(zone, (int(e["x"]), int(e["y"])), (int(e["w"] / 2 * GROW), int(e["h"] / 2 * GROW)),
-                        e.get("rot", 0), 0, 360, 255, -1)
+            # una foto que se está desvaneciendo (destello final) lleva la sombra en la misma medida
+            lvl = int(round(255 * e.get("a", 1)))
+            z = np.zeros((H, W), np.uint8)
+            cv2.ellipse(z, (int(e["x"]), int(e["y"])), (int(e["w"] / 2 * GROW), int(e["h"] / 2 * GROW)),
+                        e.get("rot", 0), 0, 360, lvl, -1)
             if e.get("poly"):
                 # el recorte también, pero sin salir de la caja de la cara (a veces incluye un guante)
                 pm = np.zeros((H, W), np.uint8)
-                cv2.fillPoly(pm, [np.array(e["poly"], np.int32)], 255)
+                cv2.fillPoly(pm, [np.array(e["poly"], np.int32)], lvl)
                 box = np.zeros((H, W), np.uint8)
                 cv2.ellipse(box, (int(e["x"]), int(e["y"])), (int(e["w"] / 2 * 1.2), int(e["h"] / 2 * 1.2)),
                             e.get("rot", 0), 0, 360, 255, -1)
-                zone = cv2.bitwise_or(zone, cv2.bitwise_and(cv2.dilate(pm, k5, iterations=2), box))
+                z = cv2.max(z, cv2.bitwise_and(cv2.dilate(pm, k5, iterations=2), box))
+            zone = cv2.max(zone, z)
         # caras que el detector vio con un puesto pero que no llegaron a dibujarse en este cuadro
-        for q in (det["frames"][fi] if fi < len(det["frames"]) else []):
+        # (en el destello final no: ahí el blanco es la luz, no una cara)
+        in_flash = any(a <= fi <= b for a, b in pos.get("flash", []))
+        for q in ([] if in_flash else det["frames"][fi] if fi < len(det["frames"]) else []):
             if slots.get(str(q.get("track")), -1) >= 0 and not any(abs(q["x"] - e["x"]) < e["w"] / 2 for e in ents):
                 cv2.ellipse(zone, (int(q["x"]), int(q["y"])), (int(q["w"] / 2 * GROW), int(q["h"] / 2 * GROW)),
                             q.get("rot", 0), 0, 360, 255, -1)

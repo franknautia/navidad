@@ -83,6 +83,8 @@ def main():
                 a = None
         for a, b in runs:
             for start, step in ((a, -1), (b, 1)):
+                if vis(start, s).get("trk") == 2:
+                    continue  # cuadro marcado a mano (track_missing.py): ahí termina de verdad
                 ref = vis(start, s)
                 tpls = []
                 for bottom, need in ((0.05, MIN_MATCH), (-0.4, MIN_MATCH_HAT)):
@@ -138,12 +140,15 @@ def main():
                     if not poly:
                         break
                     n = dict(ref)
-                    for key in ("a", "hidden", "peek", "interp"):
+                    for key in ("a", "hidden", "peek", "interp", "trk"):
                         n.pop(key, None)
                     n["x"], n["y"] = round(float(cx), 1), round(float(cy), 1)
                     n["poly"] = poly
                     F[f] = [o for o in F[f] if o["slot"] != s] + [n]
                     added.append((f, s))
+    for fr in F:
+        for e in fr:
+            e.pop("trk", None)
     json.dump(pos, open(f"{DIR}/positions.json", "w"), separators=(",", ":"))
     print(f"cuadros con la foto desde que asoma el duende: {len(added)}")
 
