@@ -8,7 +8,7 @@ Aquí se mide la cara blanca en el polígono real (se quitan los guantes con una
 morfológica), se calcula cuánto hay que mover/escalar el óvalo y ese ajuste se suaviza en el
 tiempo por duende dentro de cada toma, para que la cara no tiemble.
 
-Corre después de refine_shape.py y antes de hat_angle.py.
+Corre después de refine_shape.py y antes de stabilize.py.
 """
 import json
 import cv2

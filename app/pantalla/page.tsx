@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRoom } from "@/lib/useRoom";
 import { Qr } from "@/components/Qr";
 import { ElfAvatar, Garland, Snow, UsilLogo } from "@/components/Decor";
-import { bakeFilter, drawFace, loadFaceBitmap, type FaceSource } from "@/lib/face-draw";
+import { bakeFilter, drawSoftFace, loadFaceBitmap, type FaceSource } from "@/lib/face-draw";
 import { fitFace, type ManualFit } from "@/lib/face-fit";
 import { AudioLevel } from "@/lib/audio-level";
 import type { Participant, Positions } from "@/lib/types";
@@ -40,6 +40,7 @@ export default function Pantalla() {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const layerRef = useRef<HTMLCanvasElement | null>(null); // capa para difuminar el borde de cada cara
   const audioRef = useRef<AudioLevel | null>(null);
   const facesRef = useRef(new Map<string, FaceSource>()); // face_path -> imagen decodificada
   const fixesRef = useRef<Promise<Record<string, ManualFit>> | null>(null); // reencuadres a mano (demo)
@@ -112,18 +113,24 @@ export default function Pantalla() {
       const entries = pos.frames[fi] ?? [];
       const sx = cv.width / pos.width, sy = cv.height / pos.height;
       // primero los duendes de atrás, al final los de adelante (uno no tapa al otro)
+      const layer = (layerRef.current ??= document.createElement("canvas"));
       const ordered = entries.filter((e) => !e.hidden).sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
       for (const e of ordered) {
         const p = partsRef.current.find((x) => x.slot === e.slot);
         const img = (p?.face_path && facesRef.current.get(p.face_path)) || nachitoRef.current;
         if (!img) continue;
         // la cara sigue el gorro solo cuando el duende inclina la cabeza de verdad (> 10°);
-        // los vaivenes chicos se ignoran para que la cara se vea estable
-        const rot = deadband(e.hat ?? 0, 10);
+        // los vaivenes chicos se ignoran y el giro entra de a poco, sin quiebre
+        const rot = softDeadband(e.hat ?? 0, 10, 6);
         const cx = e.x * sx, cy = e.y * sy;
-        const clip = e.poly.map(([px, py]) => [cx + (px * sx - cx) * 1.02, cy + (py * sy - cy) * 1.02]);
-        // la cara se dibuja entera, sin cortes en la boca
-        drawFace(ctx, img, null, { x: cx, y: cy, w: e.w * sx, h: e.h * sy, rot }, 0, 0, clip);
+        // borde difuminado: el recorte se agranda un poco para que la transición quede sobre el
+        // borde del gorro/cabeza y no deje ver el blanco del video
+        const fw = e.w * sx;
+        const feather = Math.min(8, Math.max(2, fw * 0.025));
+        const k = 1.02 + (feather * 0.8) / (fw / 2);
+        const clip = e.poly.map(([px, py]) => [cx + (px * sx - cx) * k, cy + (py * sy - cy) * k]);
+        // la cara se dibuja entera, sin cortes en la boca; "a" < 1 = está apareciendo u ocultándose
+        drawSoftFace(ctx, layer, img, { x: cx, y: cy, w: fw, h: e.h * sy, rot }, clip, feather, e.a ?? 1);
       }
     },
     [positions],
@@ -298,6 +305,9 @@ export default function Pantalla() {
 }
 
 
-function deadband(v: number, d: number) {
-  return Math.abs(v) <= d ? 0 : v - Math.sign(v) * d;
+/** Zona muerta de d grados; pasado el umbral el giro crece suave (curva en los primeros `knee` grados). */
+function softDeadband(v: number, d: number, knee: number) {
+  const t = Math.abs(v) - d;
+  if (t <= 0) return 0;
+  return Math.sign(v) * (t < knee ? (t * t) / (2 * knee) : t - knee / 2);
 }
