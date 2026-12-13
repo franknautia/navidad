@@ -40,7 +40,8 @@ export function Inicio({ onCollage, onVideo, onJuego, onSinUso }: { onCollage: (
       <div style={{ position: "absolute", left: 0, right: 0, top: 70, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-30-usil-white.png" alt="USIL 30 años" style={{ height: 96, width: "auto" }} />
-        <p style={{ margin: "-6px 0 0", fontFamily: POPPINS, fontSize: 18, fontWeight: 600, letterSpacing: "0.14em", color: "#F5D27A" }}>NAVIDAD USIL 2026</p>
+        <p data-gerencia style={{ margin: "-4px 0 0", fontFamily: POPPINS, fontSize: 22, fontWeight: 600, color: "#FFFFFF" }}>Gerencia de Educación Virtual y Tecnología Educativa</p>
+        <p style={{ margin: "4px 0 0", fontFamily: POPPINS, fontSize: 18, fontWeight: 600, letterSpacing: "0.14em", color: "#F5D27A" }}>NAVIDAD USIL 2026</p>
         <h1 style={{ margin: "4px 0 0", fontFamily: POPPINS, fontSize: 64, lineHeight: 1.05, fontWeight: 800, textShadow: "0 4px 0 #C93A3A" }}>¿Qué quieres vivir hoy?</h1>
       </div>
       <div style={{ position: "absolute", left: 96, right: 96, top: 318, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 36 }}>
