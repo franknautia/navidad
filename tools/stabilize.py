@@ -11,8 +11,8 @@ cara) se veía como la foto "resbalando" sobre el duende.
    pasa por una mediana de 5 cuadros (quita saltos sueltos, respeta oclusiones reales) y un
    suavizado corto.
 3. Visible/oculto: se quitan los parpadeos de 1–3 cuadros.
-4. Fundido: el campo "a" (opacidad < 1) marca los cuadros en que una cara aparece o se oculta
-   dentro de una misma toma, para que /pantalla la funda en vez de hacerla saltar.
+4. Sin fundido: mientras el duende está a la vista su foto va siempre opaca (un fundido dejaba
+   ver la cara blanca del duende debajo).
 
 Todo se procesa por tramo: mismo duende, misma toma, cuadros seguidos.
 """
@@ -27,7 +27,6 @@ DIR = "public/demo"
 SIG = 3.0  # suavizado de la corrección (cuadros)
 SIG_W = 2.4  # suavizado del tamaño
 K = 72  # radios de la silueta
-FADE = 3  # cuadros de fundido
 MIN_RUN = 4  # tramos visibles/ocultos más cortos se consideran parpadeo
 
 
@@ -185,23 +184,11 @@ def deflicker(pos, shot_of):
                     e["hidden"] = True
                 else:
                     e.pop("hidden", None)
-        # 3) fundido al aparecer / ocultarse dentro de una toma (en un corte de toma no hay fundido)
-        R = state_runs(st, shot_of)
-        for k, (v, a, b) in enumerate(R):
-            if v != "V":
-                continue
-            soft_in = a > 0 and shot_of(a - 1) == shot_of(a)
-            soft_out = b + 1 < len(st) and shot_of(b + 1) == shot_of(b)
-            for f in range(a, b + 1):
-                al = 1.0
-                if soft_in:
-                    al = min(al, (f - a + 1) / (FADE + 1))
-                if soft_out:
-                    al = min(al, (b - f + 1) / (FADE + 1))
-                if al < 1:
-                    ent[f]["a"] = round(al, 2)
-                else:
-                    ent[f].pop("a", None)
+        # 3) sin fundido: una cara a medio fundir deja ver el hueco blanco del duende, que sigue
+        #    en pantalla. La foto queda opaca mientras su duende está visible.
+        for e in ent:
+            if e is not None:
+                e.pop("a", None)
     return changed
 
 

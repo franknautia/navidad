@@ -16,6 +16,9 @@ DIR = "public/demo"
 # (slot, desde, hasta): cuadros revisados a mano donde el duende queda detrás de otro
 # y la detección tomó el guante del de adelante.
 MANUAL_HIDDEN = [(2, 668, 674)]
+# (slot, desde, hasta): revisados a mano: el duende asoma detrás de un adorno; se dibuja solo la
+# parte de su cara que se ve, aunque sea poca (si no, se veía el blanco sin foto).
+MANUAL_PEEK = [(1, 151, 157)]
 # (slot, desde, hasta): la detección saltó a la cara del vecino; se rellena en línea recta
 # entre el cuadro anterior y el siguiente.
 MANUAL_INTERP = [(3, 128, 134), (0, 388, 389)]
@@ -136,7 +139,14 @@ def main():
                 stats["tapadas"] += 1
             # un cuadro rellenado (sin detección) solo se dibuja si su cara se ve bien;
             # si no, lo que queda suele ser un guante o un brillo del de adelante
-            if left < (0.45 if e.get("interp") else 0.08) * ell:
+            peek = any(e["slot"] == sl and a <= fi <= b for sl, a, b in MANUAL_PEEK)
+            if peek and left >= 30:
+                poly = to_poly(cv2.dilate(mine, k3, iterations=2))
+                if poly:
+                    e["poly"] = poly
+                    e["peek"] = True
+                    stats["forma"] += 1
+            elif left < (0.45 if e.get("interp") else 0.08) * ell:
                 e["hidden"] = True
                 stats["ocultas"] += 1
             elif left >= 0.35 * ell or e.get("interp") or left < before:
