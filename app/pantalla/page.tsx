@@ -5,6 +5,7 @@ import { useRoom } from "@/lib/useRoom";
 import { Qr } from "@/components/Qr";
 import { ElfAvatar, Garland, Snow, UsilLogo } from "@/components/Decor";
 import { bakeFilter, drawSoftFace, loadFaceBitmap, type FaceSource } from "@/lib/face-draw";
+import { fillSides } from "@/lib/face-fill";
 import { fitFace, type ManualFit } from "@/lib/face-fit";
 import { AudioLevel } from "@/lib/audio-level";
 import type { Participant, Positions } from "@/lib/types";
@@ -89,7 +90,8 @@ export default function Pantalla() {
         if (!p.face_path || !p.face_url || facesRef.current.has(p.face_path)) return;
         try {
           const fixes = await (fixesRef.current ??= fetch("/demo/face-fixes.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})) as Promise<Record<string, ManualFit>>);
-          const img = await fitFace(await loadFaceBitmap(p.face_url), fixes[p.face_path.split("/").pop()!]);
+          // encuadre → relleno de costados (el fondo de la foto pasa a sombra) → filtro
+          const img = await fillSides(await fitFace(await loadFaceBitmap(p.face_url), fixes[p.face_path.split("/").pop()!]));
           facesRef.current.set(p.face_path, bakeFilter(img));
           changed = true;
         } catch (e) {
