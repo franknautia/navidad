@@ -38,6 +38,8 @@ export default function Pantalla() {
   const [loadPct, setLoadPct] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [desdePanel, setDesdePanel] = useState(false); // se llegó desde el panel del anfitrión en esta misma pantalla
+  useEffect(() => setDesdePanel(!!(window as Window & { __nvDesdePanel?: boolean }).__nvDesdePanel), []);
   const [origin, setOrigin] = useState("");
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -242,7 +244,10 @@ export default function Pantalla() {
           <div className="absolute inset-0 overflow-hidden bg-noche text-white">
             <Snow count={90} />
             <div className="absolute inset-x-0 top-0"><Garland n={28} /></div>
-            <Link href="/pantalla" className="absolute left-[110px] top-[52px] z-20 rounded-full bg-noche2/90 px-5 py-2 text-xl font-semibold text-oro ring-1 ring-white/20">‹ Volver al inicio</Link>
+            <div className="absolute left-[110px] top-[52px] z-20 flex gap-3">
+              <Link href="/pantalla" className="rounded-full bg-noche2/90 px-5 py-2 text-xl font-semibold text-oro ring-1 ring-white/20">‹ Volver al inicio</Link>
+              {desdePanel && <Link href="/admin" className="rounded-full bg-noche2/90 px-5 py-2 text-xl font-semibold text-hielo ring-1 ring-white/20">Panel del anfitrión</Link>}
+            </div>
             <svg width={STAGE_W} height="260" viewBox="0 0 1920 260" preserveAspectRatio="none" aria-hidden="true" className="absolute bottom-0 left-0">
               <path d="M0 90 Q320 20 680 80 Q1040 140 1400 70 Q1680 20 1920 80 L1920 260 L0 260 Z" fill="#B3C8F8" />
               <path d="M0 140 Q360 80 770 130 Q1150 175 1510 115 Q1750 85 1920 120 L1920 260 L0 260 Z" fill="#FFFFFF" />

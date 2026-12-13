@@ -11,7 +11,7 @@ type Vista = "inicio" | "collage" | "juego";
 
 /**
  * Pantalla grande: una sola página con el inicio (3 opciones), el collage de la decoración y el juego.
- * El video de los duendes sigue en /pantalla/video.
+ * La tarjeta del video lleva al panel del anfitrión (/admin); el video se ve en /pantalla/video.
  */
 export default function Pantalla() {
   const scale = useStageScale();
@@ -32,7 +32,12 @@ export default function Pantalla() {
     (window as Window & { __nvDesdeInicio?: boolean }).__nvDesdeInicio = true; // el video no vuelve a pedir «Activar»
     router.push("/pantalla/video");
   }, [router]);
-  useEffect(() => { router.prefetch("/pantalla/video"); }, [router]);
+  // La tarjeta del video abre el panel del anfitrión: ahí se ve quién se conectó, se elige el video y se lanza.
+  const alPanel = useCallback(() => {
+    (window as Window & { __nvDesdeInicio?: boolean }).__nvDesdeInicio = true;
+    router.push("/admin");
+  }, [router]);
+  useEffect(() => { router.prefetch("/pantalla/video"); router.prefetch("/admin"); }, [router]);
 
   // Si el anfitrión lanza el video de los duendes mientras se ve el inicio o el collage, la pantalla va sola al video.
   const { state } = useRoom(null);
@@ -55,7 +60,7 @@ export default function Pantalla() {
   return (
     <div onPointerDown={primerToque}>
       <Stage scale={scale}>
-        {vista === "inicio" && <Inicio onCollage={() => ir("collage")} onVideo={alVideo} onJuego={() => ir("juego")} onSinUso={sinUso} />}
+        {vista === "inicio" && <Inicio onCollage={() => ir("collage")} onVideo={alPanel} onJuego={() => ir("juego")} onSinUso={sinUso} />}
         {vista === "collage" && <Collage onSalir={alInicio} fondo={fondo} />}
         {vista === "juego" && <Juego scale={scale} onSalir={alInicio} />}
       </Stage>

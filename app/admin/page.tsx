@@ -2,6 +2,7 @@
 import { publicOrigin } from "@/lib/site";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRoom } from "@/lib/useRoom";
 import { Qr } from "@/components/Qr";
 import { ElfAvatar, UsilLogo } from "@/components/Decor";
@@ -13,11 +14,16 @@ export default function AdminPage() {
   const [slots, setSlots] = useState(5);
   const [origin, setOrigin] = useState("");
   const [video, setVideo] = useState<string | null>(null);
+  const [aqui, setAqui] = useState(false); // al lanzar, ver el video en esta misma pantalla
   const autoOpened = useRef(false);
+  const router = useRouter();
   useEffect(() => {
     setOrigin(publicOrigin());
+    // Si se llegó desde el inicio (tarjeta del video), lo normal es ver el video en esta misma pantalla.
+    setAqui(!!(window as Window & { __nvDesdeInicio?: boolean }).__nvDesdeInicio);
+    router.prefetch("/pantalla/video");
     fetch("/demo/positions.json").then((r) => r.json()).then((p) => p.slots && setSlots(p.slots)).catch(() => {});
-  }, []);
+  }, [router]);
 
   const room = state?.room ?? null;
   const parts = state?.participants ?? [];
@@ -31,7 +37,19 @@ export default function AdminPage() {
     setBusy(null);
     if (!r.ok) setMsg(j.error ?? "Algo falló");
     refresh();
+    return r.ok;
   }
+  const verAqui = () => {
+    const w = window as Window & { __nvDesdeInicio?: boolean; __nvDesdePanel?: boolean };
+    w.__nvDesdeInicio = true; // la pantalla del video no vuelve a pedir «Activar»
+    w.__nvDesdePanel = true; // y muestra el enlace para volver a este panel
+    router.push("/pantalla/video");
+  };
+  const lanzar = async () => {
+    if (!room) return;
+    const ok = await call("play", `/api/admin/rooms/${room.id}`, { method: "POST", body: JSON.stringify({ action: "play" }) });
+    if (ok && aqui) verAqui();
+  };
   const act = (action: string) => room && call(action, `/api/admin/rooms/${room.id}`, { method: "POST", body: JSON.stringify({ action }) });
   const open = () => call("open", "/api/admin/rooms", { method: "POST", body: JSON.stringify({ size: slots }) });
 
@@ -58,7 +76,8 @@ export default function AdminPage() {
           <span className="font-display text-lg font-semibold">Panel del anfitrión</span>
         </div>
         <nav className="flex gap-4 text-sm font-semibold">
-          <a href="/pantalla" target="_blank" rel="noreferrer" className="underline">Abrir pantalla grande ↗</a>
+          <Link href="/pantalla" className="underline">‹ Volver al inicio</Link>
+          <a href="/pantalla/video" target="_blank" rel="noreferrer" className="underline">Abrir pantalla del video ↗</a>
           <Link href="/admin/marcar" className="underline">Marcado del video</Link>
         </nav>
       </header>
@@ -121,15 +140,20 @@ export default function AdminPage() {
                   </span>
                 </button>
                 <p className="font-display mt-6 text-xs font-semibold tracking-widest text-rojo">3 · LANZA EL VIDEO</p>
+                <label className="mt-3 flex cursor-pointer items-center gap-3 text-slate-700">
+                  <input type="checkbox" checked={aqui} onChange={(e) => setAqui(e.target.checked)} className="h-5 w-5 accent-[#1D50DB]" />
+                  <span>Ver el video en esta misma pantalla al lanzar <span className="text-slate-500">(desmárcalo si la pantalla grande es otro equipo)</span></span>
+                </label>
                 <div className="mt-3 flex flex-wrap gap-3">
                   {room.status !== "playing" ? (
-                    <button onClick={() => act("play")} disabled={!!busy || ready === 0 || !video} className="rounded-xl bg-rojo px-8 py-4 font-display text-lg font-semibold text-white disabled:opacity-40">
+                    <button onClick={lanzar} disabled={!!busy || ready === 0 || !video} className="rounded-xl bg-rojo px-8 py-4 font-display text-lg font-semibold text-white disabled:opacity-40">
                       {ready === 0 ? "Esperando a la primera persona…" : !video ? "Elige el video para lanzar" : launchLabel}
                     </button>
                   ) : (
                     <>
                       <button onClick={() => act("cover")} disabled={!!busy} className="rounded-xl bg-noche px-6 py-4 font-display font-semibold text-white">Volver a la portada</button>
-                      <button onClick={() => act("play")} disabled={!!busy} className="rounded-xl border-2 border-noche px-6 py-4 font-display font-semibold">Repetir video</button>
+                      <button onClick={lanzar} disabled={!!busy} className="rounded-xl border-2 border-noche px-6 py-4 font-display font-semibold">Repetir video</button>
+                      <button onClick={verAqui} className="rounded-xl bg-usil px-6 py-4 font-display font-semibold text-white">Ver el video en esta pantalla</button>
                     </>
                   )}
                   <button
