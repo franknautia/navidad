@@ -24,8 +24,9 @@ export type Participant = {
 export type RoomState = { room: Room | null; participants: Participant[] };
 
 // Recorte de la cara: rectángulo con margen alrededor del óvalo que marcó la persona.
-export const FACE_W = 256;
-export const FACE_H = 320;
+// 512×640 para que los primeros planos no se vean borrosos (las fotos viejas de 256×320 se amplían al cargar).
+export const FACE_W = 512;
+export const FACE_H = 640;
 export const FACE_MARGIN = 1.18; // el óvalo ocupa 1/FACE_MARGIN del recorte
 
 export type Det = { x: number; y: number; w: number; h: number; rot: number; poly: number[][]; track?: number; score?: number };

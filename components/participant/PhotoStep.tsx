@@ -1,6 +1,6 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
-import { detectFace, type Oval } from "@/lib/face-detect";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { detectFace, getFaceLandmarker, type Oval } from "@/lib/face-detect";
 
 export type LoadedPhoto = { canvas: HTMLCanvasElement; url: string; oval: Oval; detected: boolean };
 
@@ -54,6 +54,10 @@ export function PhotoStep({
   const [msg, setMsg] = useState<string | null>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
+  // el modelo de 478 puntos (3,7 MB) se descarga mientras la persona elige su foto
+  useEffect(() => {
+    getFaceLandmarker().catch(() => {});
+  }, []);
 
   async function handle(file: File | undefined) {
     if (!file) return;

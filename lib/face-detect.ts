@@ -1,24 +1,61 @@
 "use client";
-import type { FaceDetector } from "@mediapipe/tasks-vision";
+import type { FaceDetector, FaceLandmarker, NormalizedLandmark } from "@mediapipe/tasks-vision";
 import { ELF_BOTTOM, ELF_RATIO, ELF_TOP } from "./elf-shape";
 
 let detectorPromise: Promise<FaceDetector> | null = null;
+let landmarkerPromise: Promise<FaceLandmarker> | null = null;
+let filesetPromise: ReturnType<typeof loadFileset> | null = null;
+
+async function loadFileset() {
+  const { FilesetResolver } = await import("@mediapipe/tasks-vision");
+  return FilesetResolver.forVisionTasks("/mediapipe/wasm");
+}
+function fileset() {
+  if (!filesetPromise) {
+    filesetPromise = loadFileset();
+    filesetPromise.catch(() => (filesetPromise = null));
+  }
+  return filesetPromise;
+}
+
+/** MediaPipe Face Landmarker: 478 puntos de la cara (barbilla, frente, mejillas e iris exactos). */
+export function getFaceLandmarker() {
+  if (!landmarkerPromise) {
+    landmarkerPromise = (async () => {
+      const { FaceLandmarker } = await import("@mediapipe/tasks-vision");
+      const fs = await fileset();
+      const opts = (delegate: "GPU" | "CPU") => ({
+        baseOptions: { modelAssetPath: "/mediapipe/face_landmarker.task", delegate },
+        runningMode: "IMAGE" as const,
+        numFaces: 3,
+        minFaceDetectionConfidence: 0.5,
+      });
+      try {
+        return await FaceLandmarker.createFromOptions(fs, opts("GPU"));
+      } catch {
+        return await FaceLandmarker.createFromOptions(fs, opts("CPU"));
+      }
+    })();
+    landmarkerPromise.catch(() => (landmarkerPromise = null));
+  }
+  return landmarkerPromise;
+}
 
 /** Carga MediaPipe Face Detector (WASM y modelo servidos desde este mismo sitio). */
 export function getFaceDetector() {
   if (!detectorPromise) {
     detectorPromise = (async () => {
-      const { FaceDetector, FilesetResolver } = await import("@mediapipe/tasks-vision");
-      const fileset = await FilesetResolver.forVisionTasks("/mediapipe/wasm");
+      const { FaceDetector } = await import("@mediapipe/tasks-vision");
+      const fs = await fileset();
       const opts = (delegate: "GPU" | "CPU") => ({
         baseOptions: { modelAssetPath: "/mediapipe/blaze_face_short_range.tflite", delegate },
         runningMode: "IMAGE" as const,
         minDetectionConfidence: 0.5,
       });
       try {
-        return await FaceDetector.createFromOptions(fileset, opts("GPU"));
+        return await FaceDetector.createFromOptions(fs, opts("GPU"));
       } catch {
-        return await FaceDetector.createFromOptions(fileset, opts("CPU"));
+        return await FaceDetector.createFromOptions(fs, opts("CPU"));
       }
     })();
     detectorPromise.catch(() => (detectorPromise = null));
@@ -32,8 +69,56 @@ export const OVAL_RATIO = ELF_RATIO; // alto = ancho × ELF_RATIO (la forma de l
 /**
  * Propone el encuadre con la forma de la cara del duende: el ala del gorro a media frente,
  * la barbilla en el borde de abajo y las mejillas llenan el ancho. null si no hay cara.
+ * Primero con los 478 puntos de la cara; si ese modelo no carga o no ve la cara (por ejemplo,
+ * una cara muy chica), con el detector simple de 6 puntos.
  */
 export async function detectFace(canvas: HTMLCanvasElement): Promise<Oval | null> {
+  try {
+    const lm = await getFaceLandmarker();
+    const res = lm.detect(canvas);
+    const faces = res.faceLandmarks.filter((f) => f.length >= 468);
+    if (faces.length) {
+      const span = (f: NormalizedLandmark[]) => Math.hypot((f[454].x - f[234].x) * canvas.width, (f[454].y - f[234].y) * canvas.height);
+      const best = faces.sort((a, b) => span(b) - span(a))[0];
+      const o = ovalFromLandmarks(best, canvas.width, canvas.height);
+      if (o) return o;
+    }
+  } catch (e) {
+    console.warn("face landmarker", e);
+  }
+  return detectFaceBlaze(canvas);
+}
+
+/**
+ * Encuadre con los 478 puntos: eje de la cara por los iris, boca (13/14), barbilla (152) y
+ * mejillas (234/454). Mismas reglas que con el detector simple, pero con la barbilla real.
+ */
+function ovalFromLandmarks(f: NormalizedLandmark[], W: number, H: number): Oval | null {
+  const P = (i: number) => ({ x: f[i].x * W, y: f[i].y * H });
+  const mid = (a: { x: number; y: number }, b: { x: number; y: number }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  // ojo derecho de la persona (a la izquierda en la foto) e izquierdo: iris si están, si no las comisuras
+  const eyeR = f.length >= 478 ? P(468) : mid(P(33), P(133));
+  const eyeL = f.length >= 478 ? P(473) : mid(P(362), P(263));
+  const cheeks = Math.hypot(P(454).x - P(234).x, P(454).y - P(234).y);
+  if (cheeks < W * 0.06) return null; // cara demasiado pequeña
+  let rot = (Math.atan2(eyeL.y - eyeR.y, eyeL.x - eyeR.x) * 180) / Math.PI;
+  if (Math.abs(rot) > 90) rot = rot - Math.sign(rot) * 180;
+  const r = (rot * Math.PI) / 180;
+  const down = { x: -Math.sin(r), y: Math.cos(r) };
+  const eyes = mid(eyeR, eyeL);
+  const along = (p: { x: number; y: number }) => (p.x - eyes.x) * down.x + (p.y - eyes.y) * down.y;
+  const d = Math.max(1, along(mid(P(13), P(14)))); // ojos → boca
+  const top = -0.75 * d; // ala del gorro a media frente
+  const chin = Math.min(d * 1.9, Math.max(d * 1.2, along(P(152)))); // barbilla real
+  const span = chin - top;
+  const w = Math.min(cheeks * 1.3, Math.max(cheeks * 0.9, span / (ELF_BOTTOM - ELF_TOP) / OVAL_RATIO));
+  const h = w * OVAL_RATIO;
+  const c = chin - ELF_BOTTOM * h;
+  return { cx: eyes.x + down.x * c, cy: eyes.y + down.y * c, w, rot, mouth: 0.74 };
+}
+
+/** Encuadre con el detector simple (6 puntos). */
+async function detectFaceBlaze(canvas: HTMLCanvasElement): Promise<Oval | null> {
   const det = await getFaceDetector();
   const res = det.detect(canvas);
   const best = res.detections

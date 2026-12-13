@@ -24,14 +24,14 @@ function padded(src: FaceSource, w: number, h: number) {
   const k = a ? 255 / a : 0; // compensa los bordes transparentes en el promedio
   ctx.fillStyle = `rgb(${Math.min(255, r * k)},${Math.min(255, g * k)},${Math.min(255, b * k)})`;
   ctx.fillRect(0, 0, c.width, c.height);
-  ctx.filter = "blur(14px)";
+  ctx.filter = `blur(${Math.round((14 * w) / 256)}px)`;
   ctx.drawImage(src, -px * 0.6, -py * 0.6, c.width + px * 1.2, c.height + py * 1.2);
   ctx.filter = "none"; // encima, la foto nítida (sus bordes transparentes dejan ver el relleno)
   ctx.drawImage(src, px, py, w, h);
   return { c, px, py };
 }
 
-/** Reencuadre hecho a mano para fotos de la demo (px de la foto guardada FACE_W×FACE_H): centro x, barbilla y ancho. */
+/** Reencuadre hecho a mano para fotos de la demo (px de una foto de 256×320): centro x, barbilla y ancho. */
 export type ManualFit = { cx: number; chin: number; w: number };
 
 /**
@@ -43,8 +43,10 @@ export type ManualFit = { cx: number; chin: number; w: number };
 export async function fitFace(src: FaceSource, manual?: ManualFit | null): Promise<FaceSource> {
   if (manual) {
     const { c, px, py } = padded(src, FACE_W, FACE_H);
-    const h = manual.w * OVAL_RATIO;
-    const o: Oval = { cx: px + manual.cx, cy: py + manual.chin - h / 2, w: manual.w, rot: 0, mouth: 0.74 };
+    const k = FACE_W / 256; // los reencuadres están medidos en 256×320
+    const mw = manual.w * k;
+    const h = mw * OVAL_RATIO;
+    const o: Oval = { cx: px + manual.cx * k, cy: py + manual.chin * k - h / 2, w: mw, rot: 0, mouth: 0.74 };
     return cropFace(c, o).canvas;
   }
   // La foto guardada está estirada a lo alto (FACE_W×FACE_H); se mira sin estirar.
