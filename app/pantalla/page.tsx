@@ -60,7 +60,8 @@ export default function Pantalla() {
       if (cancelled) return;
       setPositions(pos);
       nachitoRef.current = await loadFaceBitmap("/nachito_cara.png");
-      const res = await fetch("/demo/arbol_christmas.mp4");
+      // versión para pantalla: el blanco de las caras ya viene como sombra (tools/bake_video.py)
+      const res = await fetch("/demo/arbol_pantalla.mp4");
       const total = Number(res.headers.get("content-length")) || 0;
       const reader = res.body!.getReader();
       const chunks: Uint8Array<ArrayBuffer>[] = [];
