@@ -1,0 +1,88 @@
+"use client";
+import { useEffect } from "react";
+import { Snow } from "@/components/Decor";
+import { PineGarland, Tree } from "@/components/navidad/Decor2";
+import { Elf } from "@/components/navidad/Elf";
+import { POPPINS, STAGE_W } from "@/components/navidad/Stage";
+import { JUEGO } from "@/lib/juego/config";
+
+const TARJETA: React.CSSProperties = { display: "flex", flexDirection: "column", borderRadius: 28, background: "#FFFFFF", color: "#0D2160", overflow: "hidden", border: "4px solid #E2BC6F", textAlign: "left", padding: 0, font: "inherit" };
+
+function Texto({ arriba, titulo, abajo }: { arriba: string; titulo: string; abajo: string }) {
+  return (
+    <div style={{ padding: "24px 28px 28px" }}>
+      <p style={{ margin: 0, fontFamily: POPPINS, fontSize: 14, fontWeight: 700, letterSpacing: "0.1em", color: "#C93A3A" }}>{arriba}</p>
+      <p style={{ margin: "6px 0 0", fontFamily: POPPINS, fontSize: 30, lineHeight: 1.12, fontWeight: 800 }}>{titulo}</p>
+      <p style={{ margin: "10px 0 0", fontSize: 18, lineHeight: 1.4, color: "#363C4E" }}>{abajo}</p>
+    </div>
+  );
+}
+
+/** Carátula: «¿Qué quieres vivir hoy?» con las 3 opciones. Sin uso, pasa sola al collage. */
+export function Inicio({ onCollage, onVideo, onJuego, onSinUso }: { onCollage: () => void; onVideo: () => void; onJuego: () => void; onSinUso: () => void }) {
+  useEffect(() => {
+    let t = setTimeout(onSinUso, JUEGO.inicioSinUso * 1000);
+    const toca = () => { clearTimeout(t); t = setTimeout(onSinUso, JUEGO.inicioSinUso * 1000); };
+    const evs = ["pointerdown", "pointermove", "keydown"] as const;
+    evs.forEach((e) => window.addEventListener(e, toca));
+    return () => { clearTimeout(t); evs.forEach((e) => window.removeEventListener(e, toca)); };
+  }, [onSinUso]);
+
+  return (
+    <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#0D2160", color: "#FFFFFF" }} data-vista="inicio">
+      <Snow count={70} />
+      <div style={{ position: "absolute", top: 96, right: 120, width: 70, height: 70, borderRadius: "50%", background: "#F7EBD3", boxShadow: "0 0 70px 20px rgba(247,235,211,0.18)" }} />
+      <svg width="1600" height="160" viewBox="0 0 1600 160" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0 }}>
+        <path d="M0 60 Q300 10 640 50 Q960 90 1260 40 Q1460 12 1600 46 L1600 160 L0 160 Z" fill="#B3C8F8" />
+        <path d="M0 96 Q320 54 660 86 Q980 118 1280 80 Q1470 58 1600 84 L1600 160 L0 160 Z" fill="#FFFFFF" />
+      </svg>
+      <div style={{ position: "absolute", left: 0, top: 0 }}><PineGarland width={STAGE_W} /></div>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 70, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-30-usil-white.png" alt="USIL 30 años" style={{ height: 96, width: "auto" }} />
+        <p style={{ margin: "-6px 0 0", fontFamily: POPPINS, fontSize: 18, fontWeight: 600, letterSpacing: "0.14em", color: "#F5D27A" }}>NAVIDAD USIL 2026</p>
+        <h1 style={{ margin: "4px 0 0", fontFamily: POPPINS, fontSize: 64, lineHeight: 1.05, fontWeight: 800, textShadow: "0 4px 0 #C93A3A" }}>¿Qué quieres vivir hoy?</h1>
+      </div>
+      <div style={{ position: "absolute", left: 96, right: 96, top: 318, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 36 }}>
+        <button className="nv-opt" style={TARJETA} onClick={onCollage} data-opcion="collage">
+          <div style={{ position: "relative", height: 250, background: "#123086", overflow: "hidden" }}>
+            <div style={{ position: "absolute", left: "50%", bottom: -6, marginLeft: -75 }}><Tree size={150} /></div>
+            <div style={{ position: "absolute", left: 28, top: 34, width: 92, height: 72, borderRadius: 6, background: "#F7F8FA", transform: "rotate(-8deg)", boxShadow: "0 6px 16px rgba(0,0,0,.3)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: POPPINS, fontSize: 13, fontWeight: 700, color: "#4D5468" }}>ANTES</div>
+            <div style={{ position: "absolute", right: 26, top: 44, width: 92, height: 72, borderRadius: 6, background: "#F5D27A", transform: "rotate(7deg)", boxShadow: "0 6px 16px rgba(0,0,0,.3)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: POPPINS, fontSize: 13, fontWeight: 700, color: "#0D2160" }}>DESPUÉS</div>
+            <div className="nv-glow" style={{ position: "absolute", left: "50%", top: 50, width: 8, height: 8, marginLeft: 80, borderRadius: "50%", background: "#F5D27A" }} />
+          </div>
+          <Texto arriba="DETRÁS DE CÁMARAS" titulo="Así nació nuestra decoración" abajo="Conoce al equipo, las ideas y el antes y después de cada rincón." />
+        </button>
+
+        <button className="nv-opt" style={TARJETA} onClick={onVideo} data-opcion="video">
+          <div style={{ position: "relative", height: 250, background: "#3A0F2E", overflow: "hidden" }}>
+            <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 34, background: "#6B3420" }} />
+            <div className="nv-glow" style={{ position: "absolute", left: "50%", top: 18, width: 54, height: 54, marginLeft: -27, borderRadius: "50%", background: "#C8CDD8", boxShadow: "0 0 30px 6px rgba(245,210,122,.4)" }} />
+            <div style={{ position: "absolute", left: 0, right: 0, bottom: 14, display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
+              <Elf size={96} move="zapateo" bpm={100} suit="#2A7048" skin="#F2C7A5" />
+              <Elf size={120} move="brazos" bpm={100} />
+              <Elf size={96} move="balanceo" bpm={100} suit="#C93A3A" hat="#2A7048" skin="#C98E66" />
+            </div>
+          </div>
+          <Texto arriba="CON TU CELULAR" titulo="Creemos el video navideño" abajo="Pon tu cara en un duende y baila con tus amigos en esta pantalla." />
+        </button>
+
+        <button className="nv-opt" style={TARJETA} onClick={onJuego} data-opcion="juego">
+          <div style={{ position: "relative", height: 250, background: "#081540", overflow: "hidden" }}>
+            <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 40, background: "#FFFFFF", borderRadius: "50% 50% 0 0" }} />
+            <div style={{ position: "absolute", left: 40, bottom: 22 }}><Elf size={100} move="salto" bpm={110} suit="#C93A3A" hat="#C93A3A" skin="#E9B48F" /></div>
+            <div style={{ position: "absolute", right: 40, bottom: 22 }}><Elf size={100} move="robot" bpm={110} suit="#2A7048" hat="#2A7048" skin="#8D5A3B" /></div>
+            <div className="nv-glow" style={{ position: "absolute", left: 160, top: 92, width: 18, height: 18, borderRadius: "50%", background: "#FFFFFF" }} />
+            <div style={{ position: "absolute", left: 186, top: 72, width: 12, height: 12, borderRadius: "50%", background: "#FFFFFF", opacity: 0.7 }} />
+            <div style={{ position: "absolute", left: "50%", top: 24, marginLeft: -46, display: "flex", gap: 10 }}>
+              <div style={{ width: 40, height: 64, borderRadius: 8, background: "#C93A3A", border: "3px solid #FFFFFF" }} />
+              <div style={{ width: 40, height: 64, borderRadius: 8, background: "#2A7048", border: "3px solid #FFFFFF" }} />
+            </div>
+          </div>
+          <Texto arriba="2 JUGADORES · TU CELULAR ES EL CONTROL" titulo="Juego navideño" abajo="Escanea, mueve a tu duende y atrapa más regalos que tu rival." />
+        </button>
+      </div>
+      <p style={{ position: "absolute", left: 0, right: 0, bottom: 22, margin: 0, textAlign: "center", fontFamily: POPPINS, fontSize: 18, fontWeight: 600, color: "#0D2160" }}>Toca una opción para empezar</p>
+    </div>
+  );
+}

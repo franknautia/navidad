@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE, DEMO_COOKIE, verifyToken } from "@/lib/auth";
 
-// El celular (/, /s/[codigo]) no pide contraseña. La pantalla y el video piden DEMO_PASSWORD;
+// El celular (/, /s/[codigo] y /jugar/[codigo] del juego) no pide contraseña. La pantalla y el video piden DEMO_PASSWORD;
 // /admin y /api/admin piden ADMIN_PASSWORD.
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
@@ -24,6 +24,8 @@ export async function middleware(req: NextRequest) {
   const isPhone =
     pathname === "/" ||
     pathname.startsWith("/s/") ||
+    pathname === "/jugar" ||
+    pathname.startsWith("/jugar/") ||
     pathname.startsWith("/api/participants/") ||
     pathname.startsWith("/mediapipe/") ||
     pathname === "/nachito_cara.png" ||

@@ -1,0 +1,11 @@
+{
+  "nota": "Pon aquí las fotos (JPG) y videos cortos (MP4 sin audio) del armado, en esta misma carpeta. 'archivo' es el nombre del archivo; si se deja vacío se muestra una pieza de ejemplo. 'tipo' es foto o video.",
+  "piezas": [
+    { "archivo": "", "tipo": "foto", "titulo": "Primeros bocetos", "etapa": "La idea" },
+    { "archivo": "", "tipo": "video", "titulo": "Así armamos el árbol", "etapa": "Manos a la obra" },
+    { "archivo": "", "tipo": "foto", "titulo": "Probando las luces", "etapa": "Manos a la obra" },
+    { "archivo": "", "tipo": "foto", "titulo": "Hecho a mano", "etapa": "Los detalles" },
+    { "archivo": "", "tipo": "video", "titulo": "El equipo en acción", "etapa": "Detrás de cámaras" },
+    { "archivo": "", "tipo": "foto", "titulo": "¡Quedó listo!", "etapa": "Resultado final" }
+  ]
+}
