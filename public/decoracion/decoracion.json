@@ -1,7 +1,161 @@
 {
-  "nota": "Pon aquí las fotos (JPG) y videos cortos (MP4 sin audio) del armado, en esta misma carpeta. 'archivo' es el nombre del archivo; si se deja vacío se muestra una pieza de ejemplo. 'tipo' es foto o video.",
-  "piezas": [
-    { "archivo": "regalo-y-nacimiento.mp4", "tipo": "video", "titulo": "El regalo gigante y el nacimiento", "etapa": "Los detalles" },
-    { "archivo": "recorrido-taller.mp4", "tipo": "video", "titulo": "Un paseo por nuestro taller", "etapa": "Manos a la obra" }
-  ]
+ "nota": "Fotos (JPG) y videos cortos (MP4 sin audio) del armado, en esta misma carpeta. 'archivo' es el nombre del archivo; 'tipo' es foto o video.",
+ "piezas": [
+  {
+   "archivo": "01-cortando-letras.jpg",
+   "tipo": "foto",
+   "titulo": "Cortando las letras",
+   "etapa": "Manos a la obra"
+  },
+  {
+   "archivo": "02-armando-letras.jpg",
+   "tipo": "foto",
+   "titulo": "Dando forma a las letras",
+   "etapa": "Manos a la obra"
+  },
+  {
+   "archivo": "03-letra-r.jpg",
+   "tipo": "foto",
+   "titulo": "La R toma forma",
+   "etapa": "Manos a la obra"
+  },
+  {
+   "archivo": "04-cajas-de-huevo.jpg",
+   "tipo": "foto",
+   "titulo": "Reciclando cajas de huevo",
+   "etapa": "Manos a la obra"
+  },
+  {
+   "archivo": "recorrido-taller.mp4",
+   "tipo": "video",
+   "titulo": "Un paseo por nuestro taller",
+   "etapa": "Manos a la obra"
+  },
+  {
+   "archivo": "06-pintando-letras.jpg",
+   "tipo": "foto",
+   "titulo": "Capa por capa",
+   "etapa": "Manos a la obra"
+  },
+  {
+   "archivo": "07-toques-dorados.jpg",
+   "tipo": "foto",
+   "titulo": "Toques dorados",
+   "etapa": "Manos a la obra"
+  },
+  {
+   "archivo": "08-verde-navidad.jpg",
+   "tipo": "foto",
+   "titulo": "Verde Navidad",
+   "etapa": "Manos a la obra"
+  },
+  {
+   "archivo": "09-mesa-de-pintura.jpg",
+   "tipo": "foto",
+   "titulo": "La mesa de pintura",
+   "etapa": "Manos a la obra"
+  },
+  {
+   "archivo": "10-taller-en-accion.jpg",
+   "tipo": "foto",
+   "titulo": "El taller en plena acción",
+   "etapa": "Manos a la obra"
+  },
+  {
+   "archivo": "11-estrellas-de-paletas.jpg",
+   "tipo": "foto",
+   "titulo": "Estrellas de paletas",
+   "etapa": "Los detalles"
+  },
+  {
+   "archivo": "12-estrellas-doradas.jpg",
+   "tipo": "foto",
+   "titulo": "Doradas, una por una",
+   "etapa": "Los detalles"
+  },
+  {
+   "archivo": "13-copos-de-papel.jpg",
+   "tipo": "foto",
+   "titulo": "Copos de papel",
+   "etapa": "Los detalles"
+  },
+  {
+   "archivo": "14-fabrica-de-copos.jpg",
+   "tipo": "foto",
+   "titulo": "Fábrica de copos",
+   "etapa": "Los detalles"
+  },
+  {
+   "archivo": "15-casitas-nevadas.jpg",
+   "tipo": "foto",
+   "titulo": "Casitas nevadas",
+   "etapa": "Los detalles"
+  },
+  {
+   "archivo": "16-nieve-de-algodon.jpg",
+   "tipo": "foto",
+   "titulo": "Nieve de algodón",
+   "etapa": "El montaje"
+  },
+  {
+   "archivo": "17-montana-nevada.jpg",
+   "tipo": "foto",
+   "titulo": "La montaña nevada del pasillo",
+   "etapa": "El montaje"
+  },
+  {
+   "archivo": "18-muneco-de-nieve.jpg",
+   "tipo": "foto",
+   "titulo": "Armando al muñeco de nieve",
+   "etapa": "El montaje"
+  },
+  {
+   "archivo": "19-ultimos-toques.jpg",
+   "tipo": "foto",
+   "titulo": "Los últimos toques",
+   "etapa": "El montaje"
+  },
+  {
+   "archivo": "regalo-y-nacimiento.mp4",
+   "tipo": "video",
+   "titulo": "El regalo gigante y el nacimiento",
+   "etapa": "El montaje"
+  },
+  {
+   "archivo": "21-con-musica.jpg",
+   "tipo": "foto",
+   "titulo": "Con música todo sale mejor",
+   "etapa": "Detrás de cámaras"
+  },
+  {
+   "archivo": "22-rincon-navideno.jpg",
+   "tipo": "foto",
+   "titulo": "Nuestro rincón navideño",
+   "etapa": "Resultado final"
+  },
+  {
+   "archivo": "23-nacimiento.jpg",
+   "tipo": "foto",
+   "titulo": "El nacimiento",
+   "etapa": "Resultado final"
+  },
+  {
+   "archivo": "24-selfie-del-equipo.jpg",
+   "tipo": "foto",
+   "titulo": "¡Selfie del equipo!",
+   "etapa": "El equipo"
+  },
+  {
+   "archivo": "25-el-equipo.jpg",
+   "tipo": "foto",
+   "titulo": "El equipo que lo hizo posible",
+   "etapa": "El equipo"
+  },
+  {
+   "archivo": "26-intercambio-de-regalos.jpg",
+   "tipo": "foto",
+   "titulo": "Intercambio de regalos",
+   "etapa": "El equipo"
+  }
+ ]
 }
