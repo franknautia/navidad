@@ -77,7 +77,10 @@ def template_fits(pos, shot_of):
                 continue
             cnt = lambda q: cv2.countNonZero(cv2.bitwise_and(
                 (w2 == 255).astype(np.uint8), elf_mask(H, W, {"x": q[0], "y": q[1], "w": q[2], "rot": q[3]})))
-            if cnt(rb) >= 1.3 * cnt(r):
+            # bastante más blanco, o algo más de blanco con la silueta grande casi llena (una cara
+            # realmente más chica dejaría la silueta grande medio vacía)
+            gain = cnt(rb) / max(1, cnt(r))
+            if gain >= 1.3 or (gain >= 1.1 and rb[4] >= 0.8):
                 new[(s, fi)] = (e, (rb[0], rb[1], rb[2], rb[3], max(rb[4], GOOD)))
         first.update(new)
         upsized += len(new)
@@ -293,9 +296,13 @@ def main():
                 near = [raw[(s, fi)]]  # la silueta ya es precisa en su cuadro; el temblor lo quita stabilize.py
             dx, dw, dt = np.median(np.array([v[:3] for v in near]), axis=0)
             rots = [v[3] for v in near if v[3] is not None]
-            dw = float(np.clip(dw, 0.7, 1.25))
-            dx = float(np.clip(dx, -0.4, 0.4))
-            dt = float(np.clip(dt, -0.6, 0.1))
+            if (s, fi) not in tf:
+                # medida con la mancha blanca: se acota. La silueta ya trae sus propios límites, y cuando
+                # el detector vio solo un pedazo de la cara (tapada por un gorro o una mano) la caja de
+                # partida es mucho más chica que la cara: acotarla dejaba la foto chica y blanco al lado.
+                dw = float(np.clip(dw, 0.7, 1.25))
+                dx = float(np.clip(dx, -0.4, 0.4))
+                dt = float(np.clip(dt, -0.6, 0.1))
             brim = e["y"] + dt * e["h"]
             # caja con la forma de la cara del duende (alto = ancho × ELF_RATIO), con las cejas en el ala del gorro
             nw = e["w"] * dw

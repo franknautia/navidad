@@ -48,6 +48,8 @@ def main():
         zone = np.zeros((H, W), np.uint8)
         ents = pos["frames"][fi] if fi < len(pos["frames"]) else []
         for e in ents:
+            if e.get("hidden"):
+                continue  # sin foto en este cuadro: no se pinta nada (a veces ni siquiera es una cara)
             # una foto que se está desvaneciendo (destello final) lleva la sombra en la misma medida
             lvl = int(round(255 * e.get("a", 1)))
             z = np.zeros((H, W), np.uint8)

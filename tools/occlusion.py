@@ -58,10 +58,26 @@ def main():
                 continue
             poly = to_poly(cv2.bitwise_and(mine, cv2.bitwise_not(cut)))
             if poly:
+                gave = cv2.bitwise_and(mine, cut)
                 e["poly"] = poly
                 masks[id(e)] = np.zeros((H, W), np.uint8)
                 cv2.fillPoly(masks[id(e)], [np.array(poly, np.int32)], 255)
                 freed += 1
+                # lo que soltó pasa a la cara de atrás a la que pertenece (si no, ahí no pintaba nadie
+                # y quedaba una franja de sombra entre las dos fotos)
+                for o in v:
+                    if o is e or o.get("z", 0) >= e.get("z", 0) or o.get("peek"):
+                        continue
+                    add = cv2.bitwise_and(gave, elf_mask(H, W, o, 1.0))
+                    if cv2.countNonZero(add) < 6:
+                        continue
+                    joined = cv2.morphologyEx(cv2.bitwise_or(masks[id(o)], add), cv2.MORPH_CLOSE, k3, iterations=2)
+                    joined = cv2.bitwise_and(joined, cv2.bitwise_not(masks[id(e)]))
+                    p2 = to_poly(joined)
+                    if p2:
+                        o["poly"] = p2
+                        masks[id(o)] = np.zeros((H, W), np.uint8)
+                        cv2.fillPoly(masks[id(o)], [np.array(p2, np.int32)], 255)
         white = None
         for e in sorted(v, key=lambda e: e.get("z", 0)):
             front = [o for o in v if o is not e and o.get("z", 0) > e.get("z", 0) and not o.get("hidden")]

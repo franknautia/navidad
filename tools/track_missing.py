@@ -23,11 +23,15 @@ MIN_COV = 0.35  # de la parte de la silueta que no tapan otras caras, cuánto de
 # (no 1: el gorro o el brazo del duende de adelante también la tapan)
 MIN_VIS = 0.08  # y al menos esta fracción de la cara debe verse blanca
 MIN_OPEN = 0.08  # fracción de la silueta que debe quedar sin tapar para medir
-# (puesto, cuadro, x, y, ancho): revisado a mano. En 577–581 el duende de atrás asoma tras el de
+# (puesto, cuadro, x, y, ancho, margen de búsqueda en anchos de cara): revisado a mano. En 577–581 el duende de atrás asoma tras el de
 # adelante moviendo la mano delante de su cara; el seguimiento automático se iba al guante.
 # Se da dónde está la cara y aquí solo se afina sobre el blanco.
-MANUAL_KEYS = [(3, 577, 352, 148, 57), (3, 578, 345, 150, 57), (3, 579, 338, 160, 57),
-               (3, 580, 308, 166, 57), (3, 581, 300, 165, 57)]
+# En 87–91 el primer duende sube detrás de una rama: se ve su cara entre las agujas antes de que el
+# detector lo encuentre (posición medida con la cinta amarilla de su gorro).
+MANUAL_KEYS = [(3, 577, 352, 148, 57, 0.15), (3, 578, 350, 148, 57, 0.05), (3, 579, 338, 160, 57, 0.15),
+               (3, 580, 320, 167, 60, 0.05), (3, 581, 302, 166, 60, 0.1),
+               (1, 87, 206, 258, 76, 0.15), (1, 88, 205, 234, 76, 0.15), (1, 89, 205, 212, 76, 0.15),
+               (1, 90, 205, 210, 76, 0.15), (1, 91, 206, 186, 76, 0.15)]
 DEBUG = os.environ.get("DEBUG")
 STRONG = 0.35  # un solo cuadro recuperado vale si se ve al menos esta parte de la cara
 MAX_BLIND = 5  # cuadros seguidos totalmente tapado antes de soltarlo
@@ -89,7 +93,7 @@ def main():
         return m
 
     keyed = 0
-    for slot, f, x, y, w in MANUAL_KEYS:
+    for slot, f, x, y, w, reach in MANUAL_KEYS:
         if find(f, slot) is not None:
             continue
         neutral = others_mask(f, slot)
@@ -97,7 +101,7 @@ def main():
         w2 = wf.copy()
         w2[neutral > 0] = 128
         guess = {"x": x, "y": y, "w": w, "rot": 0}
-        r = fit(w2, guess, scales=[1.0], rots=[0], reach=0.15)
+        r = fit(w2, guess, scales=[1.0], rots=[0], reach=reach)
         cand = {"slot": slot, "x": round(r[0], 1) if r else x, "y": round(r[1], 1) if r else y,
                 "w": w, "h": round(w * RATIO, 1), "rot": 0}
         own = cv2.bitwise_and(cv2.dilate(wf, k3, iterations=2), elf_mask(H, W, cand, 1.06))
