@@ -39,6 +39,17 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
   const popN = useRef(0);
 
   useEffect(() => { setCodigo(nuevoCodigo()); }, []);
+
+  // Música del juego: suena mientras se está en el juego y se corta al volver al inicio.
+  const musica = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const a = musica.current;
+    if (!a) return;
+    a.volume = 0.7;
+    const alTocar = () => { a.play().catch(() => {}); };
+    a.play().catch(() => window.addEventListener("pointerdown", alTocar, { once: true }));
+    return () => { window.removeEventListener("pointerdown", alTocar); a.pause(); };
+  }, []);
   useEffect(() => { TIPOS.forEach((t) => cargarSprite(t).then((img) => { sprites.current[t] = img; })); }, []);
 
   const estado = useCallback((): Estado => {
@@ -306,6 +317,7 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
 
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden", color: "#FFFFFF" }} data-fase={s.fase} data-codigo={codigo}>
+      <audio ref={musica} data-musica-juego src="/juego/musica.m4a" loop preload="auto" />
       <Pueblo />
       {!jugando && <div style={{ position: "absolute", inset: 0, background: s.fase === "final" ? "rgba(8,21,64,0.5)" : "rgba(8,21,64,0.55)" }} />}
       {s.fase !== "final" && <Snow count={jugando ? 40 : 50} />}

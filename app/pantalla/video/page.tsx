@@ -88,26 +88,45 @@ export default function Pantalla() {
   // Precarga de caras: cada vez que alguien entra, se descarga y decodifica su cara.
   const [facesReady, setFacesReady] = useState(0);
   const pendingRef = useRef(new Set<string>());
+  const failRef = useRef(new Map<string, number>()); // intentos fallidos por cara (máx. 2; luego baila Nachito en su lugar)
   useEffect(() => {
+    if (playing) return; // durante el baile no se prepara nada: el trabajo pesado frenaría el video
     let changed = false;
     Promise.all(
       ready.map(async (p) => {
         if (!p.face_path || !p.face_url || facesRef.current.has(p.face_path) || pendingRef.current.has(p.face_path)) return;
+        if ((failRef.current.get(p.face_path) ?? 0) >= 2) return;
         pendingRef.current.add(p.face_path); // una sola preparación por cara aunque el estado se actualice mientras tanto
         try {
           const fixes = await (fixesRef.current ??= fetch("/demo/face-fixes.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})) as Promise<Record<string, ManualFit>>);
           // encuadre → color y relleno de costados (el fondo de la foto pasa a sombra) → filtro
           const img = await prepareFace(await fitFace(await loadFaceBitmap(p.face_url), fixes[p.face_path.split("/").pop()!]));
-          facesRef.current.set(p.face_path, bakeFilter(img));
+          const lista = bakeFilter(img);
+          // como mapa de bits queda lista en la tarjeta de video y se dibuja más rápido en cada cuadro
+          facesRef.current.set(p.face_path, await createImageBitmap(lista as HTMLCanvasElement).catch(() => lista));
           changed = true;
         } catch (e) {
           console.warn("cara", e);
+          failRef.current.set(p.face_path, (failRef.current.get(p.face_path) ?? 0) + 1);
+          changed = true;
         } finally {
           pendingRef.current.delete(p.face_path);
         }
       }),
     ).then(() => changed && setFacesReady((n) => n + 1));
-  }, [ready]);
+  }, [ready, playing]);
+
+  // Caras que todavía se están preparando: el baile no arranca hasta que estén todas (o pasen 25 s).
+  const conCara = ready.filter((p) => p.face_path && p.face_url);
+  const pend = conCara.filter((p) => !facesRef.current.has(p.face_path!) && (failRef.current.get(p.face_path!) ?? 0) < 2).length;
+  const playKey = room?.status === "playing" ? `${room.id}:${room.play_started_at}` : null;
+  const [forzar, setForzar] = useState<string | null>(null);
+  const hayPend = pend > 0;
+  useEffect(() => {
+    if (!playKey || !hayPend) return;
+    const t = setTimeout(() => setForzar(playKey), 25000);
+    return () => clearTimeout(t);
+  }, [playKey, hayPend]);
 
   const draw = useCallback(
     (mediaTime: number) => {
@@ -180,14 +199,27 @@ export default function Pantalla() {
   useEffect(() => {
     const v = videoRef.current;
     if (!v || !room) return;
-    if (room.status === "playing" && activated && videoUrl) {
+    if (room.status === "playing" && activated && videoUrl && positions) {
       const key = `${room.id}:${room.play_started_at}`;
-      if (lastPlayKey.current !== key) {
+      if (lastPlayKey.current !== key && (pend === 0 || forzar === key)) {
         lastPlayKey.current = key;
         setFinished(false);
-        v.currentTime = 0;
-        audioRef.current?.ctx.resume();
-        v.play().then(() => setPlaying(true)).catch((e) => console.error("play", e));
+        // Arranque sin apuro: primer cuadro decodificado, caras ya dibujadas una vez y un respiro antes de sonar.
+        (async () => {
+          v.currentTime = 0;
+          await new Promise<void>((ok) => {
+            const t = setTimeout(ok, 4000);
+            const listo = () => { if (v.readyState >= 3 && !v.seeking) { clearTimeout(t); ok(); } else setTimeout(listo, 50); };
+            listo();
+          });
+          draw(0);
+          await new Promise((ok) => setTimeout(ok, 800));
+          draw(0);
+          if (lastPlayKey.current !== key) return; // el anfitrión lo detuvo mientras tanto
+          audioRef.current?.ctx.resume();
+          await v.play();
+          setPlaying(true);
+        })().catch((e) => console.error("play", e));
       }
     } else if (room.status !== "playing") {
       lastPlayKey.current = null;
@@ -195,7 +227,7 @@ export default function Pantalla() {
       setPlaying(false);
       setFinished(false);
     }
-  }, [room, activated, videoUrl]);
+  }, [room, activated, videoUrl, positions, pend, forzar, draw]);
 
   function activate() {
     const v = videoRef.current!;
@@ -216,6 +248,7 @@ export default function Pantalla() {
   }, [activated, videoUrl]);
 
   const showVideo = playing && !finished;
+  const preparando = !!playKey && activated && !playing && !finished;
   const size = room?.size ?? 5;
   const link = room ? `${origin}/s/${room.code}` : "";
 
@@ -301,6 +334,18 @@ export default function Pantalla() {
             <p className="font-display absolute bottom-[22px] left-0 right-0 text-center text-xl font-semibold tracking-[0.1em] text-noche">
               {room && ready.length < size ? `QUEDAN ${size - ready.length} LUGARES · ` : ""}EL BAILE EMPIEZA CUANDO EL ANFITRIÓN LO LANCE
             </p>
+          </div>
+        )}
+
+        {/* Antes de bailar: se espera a que todas las caras estén listas */}
+        {preparando && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-noche/85" data-preparando>
+            <div className="rounded-3xl bg-white px-16 py-12 text-center text-noche shadow-2xl">
+              <p className="font-display text-5xl font-bold">Preparando el baile…</p>
+              <p className="mt-4 text-3xl text-slate-600">
+                {conCara.length ? `Caras listas: ${conCara.length - pend} de ${conCara.length}` : "Un momento"}
+              </p>
+            </div>
           </div>
         )}
 
