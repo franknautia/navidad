@@ -19,7 +19,7 @@ function Texto({ arriba, titulo, abajo }: { arriba: string; titulo: string; abaj
 }
 
 /** Carátula: «¿Qué quieres vivir hoy?» con las 3 opciones. Sin uso, pasa sola al collage. */
-export function Inicio({ onCollage, onVideo, onJuego, onSinUso }: { onCollage: () => void; onVideo: () => void; onJuego: () => void; onSinUso: () => void }) {
+export function Inicio({ onCollage, onVideo, onJuego, onMusica, onSinUso }: { onCollage: () => void; onVideo: () => void; onJuego: () => void; onMusica: () => void; onSinUso: () => void }) {
   useEffect(() => {
     let t = setTimeout(onSinUso, JUEGO.inicioSinUso * 1000);
     const toca = () => { clearTimeout(t); t = setTimeout(onSinUso, JUEGO.inicioSinUso * 1000); };
@@ -81,6 +81,17 @@ export function Inicio({ onCollage, onVideo, onJuego, onSinUso }: { onCollage: (
             </div>
           </div>
           <Texto arriba="2 JUGADORES · TU CELULAR ES EL CONTROL" titulo="Juego navideño" abajo="Escanea, mueve a tu duende y atrapa más regalos que tu rival." />
+        </button>
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 794, display: "flex", justifyContent: "center" }}>
+        <button
+          className="nv-opt"
+          onClick={onMusica}
+          data-opcion="musica"
+          style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 58, padding: "0 36px", borderRadius: 999, background: "#C93A3A", color: "#FFFFFF", border: "4px solid #E2BC6F", fontFamily: POPPINS, fontSize: 24, fontWeight: 800, cursor: "pointer", boxShadow: "0 8px 20px rgba(0,0,0,.35)" }}
+        >
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+          Música para el Baile
         </button>
       </div>
       <p style={{ position: "absolute", left: 0, right: 0, bottom: 22, margin: 0, textAlign: "center", fontFamily: POPPINS, fontSize: 18, fontWeight: 600, color: "#0D2160" }}>Toca una opción para empezar</p>

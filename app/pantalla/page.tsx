@@ -6,8 +6,9 @@ import { Stage, useStageScale } from "@/components/navidad/Stage";
 import { Inicio } from "@/components/pantalla/Inicio";
 import { Collage } from "@/components/pantalla/Collage";
 import { Juego } from "@/components/pantalla/Juego";
+import { Musica } from "@/components/pantalla/Musica";
 
-type Vista = "inicio" | "collage" | "juego";
+type Vista = "inicio" | "collage" | "juego" | "musica";
 
 /**
  * Pantalla grande: una sola página con el inicio (3 opciones), el collage de la decoración y el juego.
@@ -21,7 +22,7 @@ export default function Pantalla() {
 
   useEffect(() => {
     const v = new URLSearchParams(window.location.search).get("ver");
-    if (v === "collage" || v === "juego") setVista(v);
+    if (v === "collage" || v === "juego" || v === "musica") setVista(v);
   }, []);
 
   const ir = useCallback((v: Vista, comoFondo = false) => { setFondo(comoFondo); setVista(v); }, []);
@@ -53,8 +54,9 @@ export default function Pantalla() {
   return (
     <div>
       <Stage scale={scale}>
-        {vista === "inicio" && <Inicio onCollage={() => ir("collage")} onVideo={alPanel} onJuego={() => ir("juego")} onSinUso={sinUso} />}
+        {vista === "inicio" && <Inicio onCollage={() => ir("collage")} onVideo={alPanel} onJuego={() => ir("juego")} onMusica={() => ir("musica")} onSinUso={sinUso} />}
         {vista === "collage" && <Collage onSalir={alInicio} fondo={fondo} />}
+        {vista === "musica" && <Musica onSalir={alInicio} />}
         {vista === "juego" && <Juego scale={scale} onSalir={alInicio} />}
       </Stage>
     </div>
