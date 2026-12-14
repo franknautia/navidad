@@ -18,7 +18,6 @@ export default function Pantalla() {
   const router = useRouter();
   const [vista, setVista] = useState<Vista>("inicio");
   const [fondo, setFondo] = useState(false); // el collage entró solo, como fondo
-  const completa = useRef(false);
 
   useEffect(() => {
     const v = new URLSearchParams(window.location.search).get("ver");
@@ -51,15 +50,8 @@ export default function Pantalla() {
     antes.current = lanzado;
   }, [state, error, lanzado, vista, alVideo]);
 
-  // El primer toque pone la pantalla completa (queda así al pasar al video).
-  const primerToque = () => {
-    if (completa.current) return;
-    completa.current = true;
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-  };
-
   return (
-    <div onPointerDown={primerToque}>
+    <div>
       <Stage scale={scale}>
         {vista === "inicio" && <Inicio onCollage={() => ir("collage")} onVideo={alPanel} onJuego={() => ir("juego")} onSinUso={sinUso} />}
         {vista === "collage" && <Collage onSalir={alInicio} fondo={fondo} />}

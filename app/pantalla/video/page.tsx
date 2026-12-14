@@ -206,7 +206,6 @@ export default function Pantalla() {
     } catch (e) {
       console.warn("audio", e);
     }
-    document.documentElement.requestFullscreen?.().catch(() => {});
     setActivated(true);
   }
 
@@ -305,7 +304,7 @@ export default function Pantalla() {
           </div>
         )}
 
-        {/* Activación (necesaria para el audio y la pantalla completa) */}
+        {/* Activación (necesaria para el audio) */}
         {!activated && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-noche/80">
             <div className="rounded-3xl bg-white p-12 text-center text-noche shadow-2xl">
@@ -314,7 +313,7 @@ export default function Pantalla() {
                 {videoUrl ? "Video, música y caras precargados." : `Precargando video… ${loadPct}%`}
               </p>
               <button onClick={activate} disabled={!videoUrl} className="font-display mt-8 rounded-2xl bg-usil px-12 py-5 text-3xl font-semibold text-white disabled:opacity-40">
-                Activar pantalla completa con sonido
+                Activar el video con sonido
               </button>
             </div>
           </div>
