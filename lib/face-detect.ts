@@ -42,7 +42,7 @@ export function getFaceLandmarker() {
 }
 
 /** Carga MediaPipe Face Detector (WASM y modelo servidos desde este mismo sitio). */
-export function getFaceDetector() {
+export function getFaceDetector(soloCpu = false) {
   if (!detectorPromise) {
     detectorPromise = (async () => {
       const { FaceDetector } = await import("@mediapipe/tasks-vision");
@@ -52,6 +52,7 @@ export function getFaceDetector() {
         runningMode: "IMAGE" as const,
         minDetectionConfidence: 0.5,
       });
+      if (soloCpu) return await FaceDetector.createFromOptions(fs, opts("CPU")); // celulares con poca memoria
       try {
         return await FaceDetector.createFromOptions(fs, opts("GPU"));
       } catch {
@@ -72,7 +73,9 @@ export const OVAL_RATIO = ELF_RATIO; // alto = ancho × ELF_RATIO (la forma de l
  * Primero con los 478 puntos de la cara; si ese modelo no carga o no ve la cara (por ejemplo,
  * una cara muy chica), con el detector simple de 6 puntos.
  */
-export async function detectFace(canvas: HTMLCanvasElement): Promise<Oval | null> {
+export async function detectFace(canvas: HTMLCanvasElement, liviano = false): Promise<Oval | null> {
+  // modo liviano (celulares con poca memoria): solo el detector simple, sin el modelo de 478 puntos
+  if (liviano) return detectFaceBlaze(canvas, true);
   try {
     const lm = await getFaceLandmarker();
     const res = lm.detect(canvas);
@@ -118,8 +121,8 @@ function ovalFromLandmarks(f: NormalizedLandmark[], W: number, H: number): Oval 
 }
 
 /** Encuadre con el detector simple (6 puntos). */
-async function detectFaceBlaze(canvas: HTMLCanvasElement): Promise<Oval | null> {
-  const det = await getFaceDetector();
+async function detectFaceBlaze(canvas: HTMLCanvasElement, soloCpu = false): Promise<Oval | null> {
+  const det = await getFaceDetector(soloCpu);
   const res = det.detect(canvas);
   const best = res.detections
     .filter((d) => d.boundingBox)

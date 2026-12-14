@@ -5,6 +5,32 @@ import { detectFace, getFaceLandmarker, type Oval } from "@/lib/face-detect";
 export type LoadedPhoto = { canvas: HTMLCanvasElement; url: string; oval: Oval; detected: boolean };
 
 const MAX_SIDE = 1280;
+
+/**
+ * Cuidado de memoria. En celulares antiguos (por ejemplo, iPhone 8) el navegador cierra y recarga
+ * la página si buscar la cara gasta demasiada memoria, y la persona vuelve al paso 1 sin aviso.
+ * Antes de buscar se deja una marca; si al volver a cargar la marca sigue ahí, el intento anterior
+ * tumbó la página y se baja un nivel: 1 = detector simple, 2 = sin detector (encuadre a mano).
+ */
+const MARCA = "duendes:buscando";
+function nivelLiviano(): number {
+  let n = 0;
+  try {
+    const m = JSON.parse(localStorage.getItem(MARCA) ?? "null") as { n: number; t: number } | null;
+    if (m && Date.now() - m.t < 15 * 60 * 1000) n = m.n;
+  } catch {}
+  // iPhone/iPod de pantalla chica (6, 7, 8, SE): poca memoria, empiezan en el detector simple
+  const chico = /iPhone|iPod/.test(navigator.userAgent) && Math.min(screen.width, screen.height) <= 375 && Math.max(screen.width, screen.height) <= 667;
+  return Math.max(n, chico ? 1 : 0);
+}
+function marcar(n: number | null) {
+  try {
+    if (n == null) localStorage.removeItem(MARCA);
+    else localStorage.setItem(MARCA, JSON.stringify({ n, t: Date.now() }));
+  } catch {}
+}
+const conLimite = <T,>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error("tiempo")), ms))]);
 const MAX_BYTES = 10 * 1024 * 1024;
 
 async function decode(file: File): Promise<HTMLCanvasElement> {
@@ -34,6 +60,7 @@ async function decode(file: File): Promise<HTMLCanvasElement> {
   c.width = Math.round(bmp.width * s);
   c.height = Math.round(bmp.height * s);
   c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+  if ("close" in bmp) bmp.close(); // libera la foto completa (una selfie de 12 MP ocupa ~48 MB)
   return c;
 }
 
@@ -55,8 +82,10 @@ export function PhotoStep({
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
   // el modelo de 478 puntos (3,7 MB) se descarga mientras la persona elige su foto
+  const nivel = useRef(0);
   useEffect(() => {
-    getFaceLandmarker().catch(() => {});
+    nivel.current = nivelLiviano();
+    if (nivel.current === 0) getFaceLandmarker().catch(() => {});
   }, []);
 
   async function handle(file: File | undefined) {
@@ -69,10 +98,17 @@ export function PhotoStep({
       const canvas = await decode(file);
       let oval: Oval | null = null;
       let detectorOk = true;
-      try {
-        oval = await detectFace(canvas);
-      } catch {
-        detectorOk = false;
+      const n = nivel.current;
+      if (n >= 2) detectorOk = false; // ya falló dos veces en este celular: encuadre a mano
+      else {
+        marcar(n + 1); // si la página se cae buscando la cara, el próximo intento baja un nivel
+        await new Promise((ok) => setTimeout(ok, 50)); // que la marca y el «Buscando…» queden antes del trabajo pesado
+        try {
+          oval = await conLimite(detectFace(canvas, n >= 1), 20000);
+        } catch {
+          detectorOk = false;
+        }
+        marcar(null);
       }
       if (detectorOk && !oval) {
         setBusy(false);

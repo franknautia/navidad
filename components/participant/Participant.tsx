@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRoom } from "@/lib/useRoom";
-import { getFaceDetector } from "@/lib/face-detect";
 import { ElfAvatar, Garland, Snow, UsilLogo } from "@/components/Decor";
 import { PhotoStep, type LoadedPhoto } from "./PhotoStep";
 import { AdjustStep } from "./AdjustStep";
@@ -53,11 +52,6 @@ export function Participant({ code }: { code: string }) {
       setSession(null);
     }
   }, [restored, state, session, me, code]);
-
-  // Precargar el detector mientras la persona elige su foto.
-  useEffect(() => {
-    getFaceDetector().catch(() => {});
-  }, []);
 
   // Se reserva el puesto recién cuando la persona elige su foto.
   const reserve = useCallback(async (): Promise<string | null> => {
