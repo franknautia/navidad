@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRoom } from "@/lib/useRoom";
 import { Qr } from "@/components/Qr";
 import { ElfAvatar, UsilLogo } from "@/components/Decor";
+import { caraLibre, useProvisionales } from "@/lib/provisional";
 
 export default function AdminPage() {
   const { state, error, refresh } = useRoom(null);
@@ -27,6 +28,7 @@ export default function AdminPage() {
     fetch("/demo/positions.json").then((r) => r.json()).then((p) => p.slots && setSlots(p.slots)).catch(() => {});
   }, [router]);
 
+  const provisionales = useProvisionales(); // fotos provisionales: ocupan los puestos libres en el video
   const room = state?.room ?? null;
   const parts = state?.participants ?? [];
   const ready = parts.filter((p) => p.status === "ready").length;
@@ -112,9 +114,9 @@ export default function AdminPage() {
                         <span className="w-16 text-sm font-semibold text-slate-500">Puesto {i + 1}</span>
                         <div className="h-12 w-10 overflow-hidden rounded-[50%] bg-slate-100">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={p?.face_url ?? "/nachito_cara.png"} alt="" className={`h-full w-full object-cover ${p ? "" : "opacity-40"}`} />
+                          <img src={p?.face_url ?? caraLibre(provisionales, i)} alt="" className={`h-full w-full object-cover ${p || provisionales.length ? "" : "opacity-40"}`} />
                         </div>
-                        <span className="flex-1 font-semibold">{p ? (p.status === "ready" ? p.name : "—") : "Nachito"}</span>
+                        <span className="flex-1 font-semibold">{p ? (p.status === "ready" ? p.name : "—") : provisionales.length ? "Foto provisional" : "Nachito"}</span>
                         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${p?.status === "ready" ? "bg-emerald-100 text-emerald-800" : p ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-500"}`}>
                           {p?.status === "ready" ? "Conectado" : p ? "Ajustando foto" : "Libre"}
                         </span>
@@ -136,7 +138,7 @@ export default function AdminPage() {
                   <video src="/demo/arbol_christmas.mp4#t=12" muted preload="metadata" className="h-20 w-36 rounded-lg bg-black object-cover" />
                   <div className="flex-1">
                     <p className="font-display font-semibold">Árbol de Navidad</p>
-                    <p className="text-sm text-slate-600">43 s · música incluida · hasta {slots} duendes (los libres los ocupa Nachito)</p>
+                    <p className="text-sm text-slate-600">43 s · música incluida · hasta {slots} duendes (los libres usan las fotos provisionales o Nachito)</p>
                   </div>
                   <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 text-sm font-bold ${video === "arbol" ? "border-usil bg-usil text-white" : "border-slate-300"}`}>
                     {video === "arbol" ? "✓" : ""}
@@ -191,7 +193,7 @@ export default function AdminPage() {
                 <div className="mt-4 flex justify-center gap-1">
                   {Array.from({ length: room.size }, (_, i) => {
                     const p = parts.find((x) => x.slot === i && x.status === "ready");
-                    return <ElfAvatar key={i} face={p?.face_url ?? "/nachito_cara.png"} size={52} dim={!p} dance={false} />;
+                    return <ElfAvatar key={i} face={p?.face_url ?? caraLibre(provisionales, i)} size={52} dim={!p && !provisionales.length} dance={false} />;
                   })}
                 </div>
               </>

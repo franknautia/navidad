@@ -10,7 +10,7 @@ import { prepareFace } from "@/lib/face-fill";
 import { fitFace, type ManualFit } from "@/lib/face-fit";
 import { AudioLevel } from "@/lib/audio-level";
 import type { Participant, Positions } from "@/lib/types";
-import { cargarProvisionales } from "@/lib/provisional";
+import { caraLibre, useProvisionales } from "@/lib/provisional";
 
 const STAGE_W = 1920, STAGE_H = 1080;
 
@@ -50,8 +50,10 @@ export default function Pantalla() {
   const facesRef = useRef(new Map<string, FaceSource>()); // face_path -> imagen decodificada
   const fixesRef = useRef<Promise<Record<string, ManualFit>> | null>(null); // reencuadres a mano (demo)
   const nachitoRef = useRef<FaceSource | null>(null);
-  const provRef = useRef<FaceSource[]>([]); // caras provisionales para los puestos libres
-  const [prov, setProv] = useState(0);
+  const provisionales = useProvisionales(); // caras provisionales para los puestos libres
+  const provRef = useRef<FaceSource[]>([]);
+  provRef.current = provisionales.map((c) => c.img);
+  const prov = provisionales.length;
   const partsRef = useRef<Participant[]>([]);
   const lastPlayKey = useRef<string | null>(null);
   partsRef.current = ready;
@@ -86,13 +88,6 @@ export default function Pantalla() {
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  // Caras provisionales: se preparan una vez, al abrir la pantalla.
-  useEffect(() => {
-    let vivo = true;
-    cargarProvisionales().then((l) => { if (vivo) { provRef.current = l; setProv(l.length); } }).catch(() => {});
-    return () => { vivo = false; };
   }, []);
 
   // Precarga de caras: cada vez que alguien entra, se descarga y decodifica su cara.
@@ -341,7 +336,7 @@ export default function Pantalla() {
             <div className="absolute bottom-[70px] left-0 right-0 flex items-end justify-center gap-6">
               {Array.from({ length: size }, (_, i) => {
                 const p = ready.find((x) => x.slot === i);
-                return <ElfAvatar key={i} face={p?.face_url ?? "/nachito_cara.png"} size={150} dim={!p} label={p ? p.name : "Libre"} />;
+                return <ElfAvatar key={i} face={p?.face_url ?? caraLibre(provisionales, i)} size={150} dim={!p && !prov} label={p ? p.name : prov ? "Provisional" : "Libre"} />;
               })}
             </div>
             <p className="font-display absolute bottom-[22px] left-0 right-0 text-center text-xl font-semibold tracking-[0.1em] text-noche">
