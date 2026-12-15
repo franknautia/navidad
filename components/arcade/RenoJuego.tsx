@@ -3,12 +3,14 @@ import { useCallback, useRef, useState } from "react";
 import { POPPINS } from "@/components/navidad/Stage";
 import { GameStage, Velo, Tarjeta, Sobre, Regla, Dato, BotonGrande, VolverJuegos, Pad, useVolverSolo } from "./GameStage";
 import { ARCADE } from "@/lib/arcade/config";
-import { nuevoReno, stepReno, type Reno } from "@/lib/arcade/reno";
+import { nuevoReno, puntosReno, stepReno, type Reno } from "@/lib/arcade/reno";
 import { dibujarReno } from "@/lib/arcade/draw/reno";
 import { crearNieve, moverNieve, type Copo, type Ctx } from "@/lib/arcade/draw/comun";
 import { enPasos } from "@/lib/arcade/useGameLoop";
 import { useKeys } from "@/lib/arcade/useKeys";
 import { guardarRecord } from "@/lib/arcade/record";
+import { useMando } from "@/lib/arcade/useMando";
+import { MandoQr, MandoAviso, BotonMusica, useMusicaArcade } from "./Extras";
 
 type Fase = "intro" | "juego" | "fin";
 
@@ -35,11 +37,20 @@ export function RenoJuego() {
     else if (t === "enter" || t === "espacio") empezar();
   }, () => faseRef.current === "juego");
 
+  const mando = useMando("reno", (k) => {
+    if (k === "empezar") empezar();
+    else if (k === "saltar" && faseRef.current === "juego") salto.current = true;
+  }, () => {
+    const j = g.current, f = faseRef.current;
+    return { fase: f, puntos: f === "intro" ? 0 : j.final?.puntos ?? puntosReno(j), dato: f === "juego" ? (j.vidas === 1 ? "1 vida" : `${j.vidas} vidas`) : "" };
+  });
+  const musica = useMusicaArcade("/arcade/musica-reno.m4a", fase === "juego");
+
   const cuadro = (c: Ctx, dt: number, ahora: number) => {
     const copos = (nieve.current ??= crearNieve(120));
     enPasos(dt, (h) => {
       const j = g.current;
-      stepReno(j, { saltar: salto.current, agachar: teclas.current.abajo || agachaTactil.current }, h);
+      stepReno(j, { saltar: salto.current, agachar: teclas.current.abajo || agachaTactil.current || mando.botones.current.abajo }, h);
       salto.current = false;
       moverNieve(copos, h * 60, j.speed * 0.2);
     });
@@ -69,11 +80,13 @@ export function RenoJuego() {
             <BotonGrande color="#2A7048" sombra="#174A2D" onClick={empezar} data-empezar aria-label="Empezar a correr">¡A correr!</BotonGrande>
             <VolverJuegos />
           </Tarjeta>
+          <MandoQr mando={mando} />
         </Velo>
       )}
 
       {fase === "juego" && (
         <div data-fase="juego">
+          <MandoAviso mando={mando} />
           <Pad
             aria-label="Agacharse" data-pad="agachar"
             alTocar={() => { agachaTactil.current = true; }} alSoltar={() => { agachaTactil.current = false; }}
@@ -101,8 +114,10 @@ export function RenoJuego() {
             <BotonGrande color="#2A7048" sombra="#174A2D" onClick={empezar} data-empezar aria-label="Jugar otra vez">Jugar otra vez</BotonGrande>
             <VolverJuegos />
           </Tarjeta>
+          <MandoQr mando={mando} />
         </Velo>
       )}
+      <BotonMusica musica={musica} />
     </GameStage>
   );
 }

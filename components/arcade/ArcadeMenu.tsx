@@ -34,7 +34,7 @@ export function ArcadeMenu() {
         <div style={{ position: "absolute", left: 0, right: 0, top: 96, textAlign: "center" }}>
           <p style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: "0.16em", color: "#F5D27A" }}>JUEGOS ARCADE DE NAVIDAD</p>
           <h1 style={{ margin: "10px 0 0", fontFamily: POPPINS, fontSize: 68, lineHeight: 1.05, fontWeight: 800 }}>¿A qué jugamos hoy?</h1>
-          <p style={{ margin: "12px 0 0", fontSize: 24, color: "#DCE6FC" }}>Un jugador, con flechas o con los botones de la pantalla.</p>
+          <p style={{ margin: "12px 0 0", fontSize: 24, color: "#DCE6FC" }}>Un jugador: con el teclado, la pantalla o tu celular como control.</p>
         </div>
 
         <div style={{ position: "absolute", left: 140, right: 140, top: 292, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 56 }}>

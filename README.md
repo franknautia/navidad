@@ -10,13 +10,20 @@ Demo interna: un solo video (`public/demo/arbol_christmas.mp4`), sin descargas, 
 | `/admin` | Anfitrión (ADMIN_PASSWORD) | Abrir sala, ver puestos, sacar gente, lanzar, volver a portada, nueva ronda |
 | `/admin/marcar` | Anfitrión | Revisar el marcado de caras del video y asignar puestos |
 | `/pantalla` | Laptop del evento | Portada con QR y, al lanzar, el video con las caras encima |
-| `/arcade`, `/arcade/vuelo`, `/arcade/reno` | Pantalla grande | Juegos arcade de un jugador (teclado o botones táctiles). Sin celular ni servidor. Ver `PRD-arcade.md` |
+| `/arcade`, `/arcade/vuelo`, `/arcade/reno` | Pantalla grande | Juegos arcade de un jugador: teclado, botones táctiles o el celular como control (QR). Ver `PRD-arcade.md` |
+| `/mando/[codigo]` | Celular | Control de los juegos arcade. Se entra con el QR de la pantalla, sin clave |
 
 ## Juegos arcade
 - Reglas puras en `lib/arcade/vuelo.ts` y `lib/arcade/reno.ts`; dibujo en `lib/arcade/draw/`; pantallas en `components/arcade/`.
 - Ajustes (duración del vuelo, vidas del reno, regreso a la intro) en `lib/arcade/config.ts`.
 - Pruebas de las reglas: `npm test`.
 - El récord del día se guarda en el navegador con la fecha de Lima (`arcade:vuelo:AAAA-MM-DD`).
+- **Control desde el celular:** cada juego muestra un QR y un código `ARC-###`. El celular abre `/mando/[codigo]` y manda sus botones por un canal de Supabase Realtime (`mando:[codigo]`, sin base de datos); la pantalla sigue calculando todo. Juega un celular a la vez; si otro entra, espera y toma el control cuando el primero lo deja o pierde la señal (7 s). Protocolo en `lib/arcade/mando.ts`, lado pantalla en `lib/arcade/useMando.ts`.
+- **Música:** dos canciones propias estilo consola de 8 bits (`public/arcade/musica-vuelo.m4a` y `musica-reno.m4a`), compuestas y sintetizadas con `tools/musica_arcade.py` (`python3 tools/musica_arcade.py carpeta` y luego `ffmpeg -i carpeta/vuelo.wav -c:a aac -b:a 96k public/arcade/musica-vuelo.m4a`). Suenan durante la partida; el botón «Música» de la pantalla las apaga.
+
+## Caras provisionales del video
+- Las fotos que estén en la carpeta `provisional/` del bucket privado `faces` (Supabase) ocupan los puestos libres del video, en lugar de Nachito. `GET /api/provisional` las entrega con enlaces firmados de 1 hora; `lib/provisional.ts` les busca la cara y las encuadra.
+- No están en el repositorio. Para dejar de usarlas, se borra esa carpeta del bucket: los puestos libres vuelven a Nachito. La limpieza automática no toca esa carpeta.
 
 ## Variables de entorno
 Ver `.env.example`. `SUPABASE_SERVICE_ROLE_KEY` es opcional: sin ella el servidor usa la Edge Function

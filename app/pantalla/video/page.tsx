@@ -10,6 +10,7 @@ import { prepareFace } from "@/lib/face-fill";
 import { fitFace, type ManualFit } from "@/lib/face-fit";
 import { AudioLevel } from "@/lib/audio-level";
 import type { Participant, Positions } from "@/lib/types";
+import { cargarProvisionales } from "@/lib/provisional";
 
 const STAGE_W = 1920, STAGE_H = 1080;
 
@@ -49,6 +50,8 @@ export default function Pantalla() {
   const facesRef = useRef(new Map<string, FaceSource>()); // face_path -> imagen decodificada
   const fixesRef = useRef<Promise<Record<string, ManualFit>> | null>(null); // reencuadres a mano (demo)
   const nachitoRef = useRef<FaceSource | null>(null);
+  const provRef = useRef<FaceSource[]>([]); // caras provisionales para los puestos libres
+  const [prov, setProv] = useState(0);
   const partsRef = useRef<Participant[]>([]);
   const lastPlayKey = useRef<string | null>(null);
   partsRef.current = ready;
@@ -83,6 +86,13 @@ export default function Pantalla() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // Caras provisionales: se preparan una vez, al abrir la pantalla.
+  useEffect(() => {
+    let vivo = true;
+    cargarProvisionales().then((l) => { if (vivo) { provRef.current = l; setProv(l.length); } }).catch(() => {});
+    return () => { vivo = false; };
   }, []);
 
   // Precarga de caras: cada vez que alguien entra, se descarga y decodifica su cara.
@@ -146,7 +156,9 @@ export default function Pantalla() {
       const ordered = entries.filter((e) => !e.hidden).sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
       for (const e of ordered) {
         const p = partsRef.current.find((x) => x.slot === e.slot);
-        const img = (p?.face_path && facesRef.current.get(p.face_path)) || nachitoRef.current;
+        // puesto libre: cara provisional si hay; si no, Nachito
+        const libre = !p && provRef.current.length ? provRef.current[e.slot % provRef.current.length] : null;
+        const img = libre || (p?.face_path && facesRef.current.get(p.face_path)) || nachitoRef.current;
         if (!img) continue;
         // la cara sigue el gorro solo cuando el duende inclina la cabeza de verdad (> 10°);
         // los vaivenes chicos se ignoran y el giro entra de a poco, sin quiebre
@@ -257,6 +269,7 @@ export default function Pantalla() {
       <div
         style={{ width: STAGE_W, height: STAGE_H, transform: `translate(-50%,-50%) scale(${scale})`, left: "50%", top: "50%", position: "absolute" }}
         data-faces={facesReady}
+        data-prov={prov}
       >
         {/* Video + caras */}
         <div className="absolute inset-0" style={{ visibility: showVideo ? "visible" : "hidden" }}>

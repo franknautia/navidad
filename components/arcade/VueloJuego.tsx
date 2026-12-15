@@ -9,6 +9,8 @@ import { crearNieve, moverNieve, type Copo, type Ctx } from "@/lib/arcade/draw/c
 import { enPasos } from "@/lib/arcade/useGameLoop";
 import { useKeys } from "@/lib/arcade/useKeys";
 import { guardarRecord } from "@/lib/arcade/record";
+import { useMando } from "@/lib/arcade/useMando";
+import { MandoQr, MandoAviso, BotonMusica, useMusicaArcade } from "./Extras";
 
 type Fase = "intro" | "juego" | "fin";
 type Dir = "arriba" | "abajo" | "izq" | "der";
@@ -43,12 +45,21 @@ export function VueloJuego() {
     else if (t === "enter" || t === "espacio") empezar();
   }, () => faseRef.current === "juego");
 
+  const mando = useMando("vuelo", (k) => {
+    if (k === "empezar") empezar();
+    else if (k === "soltar" && faseRef.current === "juego") soltar.current = true;
+  }, () => {
+    const j = g.current, f = faseRef.current;
+    return { fase: f, puntos: f === "intro" || !j ? 0 : j.final?.puntos ?? Math.max(0, Math.round(j.score)), dato: f === "juego" && j ? `${Math.max(0, Math.ceil(j.time))} s` : "" };
+  });
+  const musica = useMusicaArcade("/arcade/musica-vuelo.m4a", fase === "juego");
+
   const cuadro = (c: Ctx, dt: number, ahora: number) => {
     const j = (g.current ??= nuevoVuelo(false));
     const copos = (nieve.current ??= crearNieve(140));
-    const k = teclas.current, m = tactil.current;
+    const k = teclas.current, m = tactil.current, r = mando.botones.current;
     enPasos(dt, (h) => {
-      stepVuelo(j, { arriba: k.arriba || m.arriba, abajo: k.abajo || m.abajo, izq: k.izq || m.izq, der: k.der || m.der, soltar: soltar.current || k.espacio }, h);
+      stepVuelo(j, { arriba: k.arriba || m.arriba || r.arriba, abajo: k.abajo || m.abajo || r.abajo, izq: k.izq || m.izq || r.izq, der: k.der || m.der || r.der, soltar: soltar.current || k.espacio }, h);
       soltar.current = false;
       moverNieve(copos, h * 60, j.speed * 0.25);
     });
@@ -79,11 +90,13 @@ export function VueloJuego() {
             <BotonGrande color="#C93A3A" sombra="#7E1F1F" onClick={empezar} data-empezar aria-label="Empezar a volar">¡A volar!</BotonGrande>
             <VolverJuegos />
           </Tarjeta>
+          <MandoQr mando={mando} />
         </Velo>
       )}
 
       {fase === "juego" && (
         <div data-fase="juego">
+          <MandoAviso mando={mando} />
           <Pad
             aria-label="Soltar regalo" data-pad="soltar"
             alTocar={() => { soltar.current = true; }}
@@ -117,8 +130,10 @@ export function VueloJuego() {
             <BotonGrande color="#C93A3A" sombra="#7E1F1F" onClick={empezar} data-empezar aria-label="Jugar otra vez">Jugar otra vez</BotonGrande>
             <VolverJuegos />
           </Tarjeta>
+          <MandoQr mando={mando} />
         </Velo>
       )}
+      <BotonMusica musica={musica} />
     </GameStage>
   );
 }

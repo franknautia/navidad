@@ -103,7 +103,7 @@ export function Inicio({ onCollage, onVideo, onJuego, onArcade, onMusica, onSinU
               </g>
             </svg>
           </div>
-          <Texto arriba="1 JUGADOR · FLECHAS O PANTALLA" titulo="Juegos arcade" abajo="Vuela con Papá Noel o corre con el reno saltarín." />
+          <Texto arriba="1 JUGADOR · TECLADO O CELULAR" titulo="Juegos arcade" abajo="Vuela con Papá Noel o corre con el reno saltarín." />
         </button>
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: 794, display: "flex", justifyContent: "center" }}>
