@@ -1,0 +1,109 @@
+"use client";
+import { useCallback, useRef, useState } from "react";
+import { POPPINS } from "@/components/navidad/Stage";
+import { GameStage, Velo, Tarjeta, Sobre, Regla, Dato, BotonGrande, VolverJuegos, Pad, useVolverSolo } from "./GameStage";
+import { ARCADE } from "@/lib/arcade/config";
+import { nuevoReno, stepReno, type Reno } from "@/lib/arcade/reno";
+import { dibujarReno } from "@/lib/arcade/draw/reno";
+import { crearNieve, moverNieve, type Copo, type Ctx } from "@/lib/arcade/draw/comun";
+import { enPasos } from "@/lib/arcade/useGameLoop";
+import { useKeys } from "@/lib/arcade/useKeys";
+import { guardarRecord } from "@/lib/arcade/record";
+
+type Fase = "intro" | "juego" | "fin";
+
+/** Reno saltarín: carrera sin fin con 3 vidas. El estado del juego vive en refs; React solo cambia de fase. */
+export function RenoJuego() {
+  const [fase, setFaseR] = useState<Fase>("intro");
+  const faseRef = useRef<Fase>("intro");
+  const setFase = (f: Fase) => { faseRef.current = f; setFaseR(f); };
+  const [fin, setFin] = useState({ puntos: 0, metros: 0, bastones: 0, record: 0 });
+  const g = useRef<Reno>(nuevoReno(false));
+  const nieve = useRef<Copo[] | null>(null);
+  const salto = useRef(false);          // pulsación pendiente de «saltar»
+  const agachaTactil = useRef(false);   // botón «Agacharse» apretado
+
+  const empezar = useCallback(() => {
+    if (faseRef.current === "juego") return;
+    g.current = nuevoReno(true);
+    salto.current = false; agachaTactil.current = false;
+    setFase("juego");
+  }, []);
+
+  const teclas = useKeys((t) => {
+    if (faseRef.current === "juego") { if (t === "arriba" || t === "espacio") salto.current = true; }
+    else if (t === "enter" || t === "espacio") empezar();
+  }, () => faseRef.current === "juego");
+
+  const cuadro = (c: Ctx, dt: number, ahora: number) => {
+    const copos = (nieve.current ??= crearNieve(120));
+    enPasos(dt, (h) => {
+      const j = g.current;
+      stepReno(j, { saltar: salto.current, agachar: teclas.current.abajo || agachaTactil.current }, h);
+      salto.current = false;
+      moverNieve(copos, h * 60, j.speed * 0.2);
+    });
+    const j = g.current;
+    if (faseRef.current === "juego" && j.final) {
+      setFin({ ...j.final, record: guardarRecord("reno", j.final.puntos) });
+      setFase("fin");
+    }
+    dibujarReno(c, j, copos, ahora);
+  };
+
+  useVolverSolo(fase === "fin", ARCADE.volverIntro, () => setFase("intro"));
+
+  return (
+    <GameStage cuadro={cuadro} etiqueta="Juego Reno saltarín. Flecha arriba o espacio para saltar, dos veces para doble salto; flecha abajo para agacharte.">
+      {fase === "intro" && (
+        <Velo>
+          <Tarjeta ancho={800} data-fase="intro">
+            <Sobre>JUEGO NAVIDEÑO USIL</Sobre>
+            <h1 style={{ margin: "8px 0 0", fontFamily: POPPINS, fontSize: 64, lineHeight: 1.05, fontWeight: 800 }}>Reno saltarín</h1>
+            <p style={{ margin: "14px 0 0", fontSize: 22, color: "#DCE6FC" }}>El reno corre cada vez más rápido. Salta los muñecos y regalos, agáchate ante los adornos que cuelgan y junta bastones de caramelo.</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 14, marginTop: 30, textAlign: "left" }}>
+              <Regla titulo="Saltar" color="#F5D27A">Flecha arriba o espacio. Púlsala otra vez en el aire para el doble salto.</Regla>
+              <Regla titulo="Agacharse" color="#9FE0B8">Flecha abajo. En el aire te hace bajar más rápido.</Regla>
+              <Regla titulo={ARCADE.renoVidas === 1 ? "1 vida" : `${ARCADE.renoVidas} vidas`} color="#FFFFFF">Cada bastón suma 50 puntos. Cada choque quita una vida.</Regla>
+            </div>
+            <BotonGrande color="#2A7048" sombra="#174A2D" onClick={empezar} data-empezar aria-label="Empezar a correr">¡A correr!</BotonGrande>
+            <VolverJuegos />
+          </Tarjeta>
+        </Velo>
+      )}
+
+      {fase === "juego" && (
+        <div data-fase="juego">
+          <Pad
+            aria-label="Agacharse" data-pad="agachar"
+            alTocar={() => { agachaTactil.current = true; }} alSoltar={() => { agachaTactil.current = false; }}
+            style={{ position: "absolute", left: 36, bottom: 32, minWidth: 220, minHeight: 96, borderRadius: 26, border: "4px solid #4A73E6", background: "rgba(18,48,134,0.88)" }}
+          >Agacharse</Pad>
+          <Pad
+            aria-label="Saltar" data-pad="saltar"
+            alTocar={() => { salto.current = true; }}
+            style={{ position: "absolute", right: 36, bottom: 32, minWidth: 220, minHeight: 96, borderRadius: 26, border: "4px solid #F5D27A", background: "rgba(201,58,58,0.92)" }}
+          >Saltar</Pad>
+        </div>
+      )}
+
+      {fase === "fin" && (
+        <Velo fuerte>
+          <Tarjeta ancho={760} data-fase="fin">
+            <Sobre>¡EL RENO NECESITA DESCANSAR!</Sobre>
+            <p data-dato="puntos" style={{ margin: "10px 0 0", fontFamily: POPPINS, fontSize: 112, lineHeight: 1, fontWeight: 800 }}>{fin.puntos}</p>
+            <p style={{ margin: "4px 0 0", fontSize: 22, color: "#DCE6FC" }}>puntos</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 14, marginTop: 28 }}>
+              <Dato nombre="metros" valor={`${fin.metros} m`} etiqueta="recorridos" />
+              <Dato nombre="bastones" valor={String(fin.bastones)} etiqueta="bastones" />
+              <Dato nombre="record" valor={String(fin.record)} etiqueta="récord de hoy" oro />
+            </div>
+            <BotonGrande color="#2A7048" sombra="#174A2D" onClick={empezar} data-empezar aria-label="Jugar otra vez">Jugar otra vez</BotonGrande>
+            <VolverJuegos />
+          </Tarjeta>
+        </Velo>
+      )}
+    </GameStage>
+  );
+}
+

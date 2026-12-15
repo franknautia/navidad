@@ -11,7 +11,7 @@ import { Musica } from "@/components/pantalla/Musica";
 type Vista = "inicio" | "collage" | "juego" | "musica";
 
 /**
- * Pantalla grande: una sola página con el inicio (3 opciones), el collage de la decoración y el juego.
+ * Pantalla grande: una sola página con el inicio (4 opciones), el collage de la decoración y el juego.
  * La tarjeta del video lleva al panel del anfitrión (/admin); el video se ve en /pantalla/video.
  */
 export default function Pantalla() {
@@ -38,7 +38,7 @@ export default function Pantalla() {
     try { sessionStorage.setItem("nv-desde-inicio", "1"); } catch {} // sobrevive al ingreso con clave
     router.push("/admin");
   }, [router]);
-  useEffect(() => { router.prefetch("/pantalla/video"); router.prefetch("/admin"); }, [router]);
+  useEffect(() => { router.prefetch("/pantalla/video"); router.prefetch("/admin"); router.prefetch("/arcade"); }, [router]);
 
   // Si el anfitrión lanza el video de los duendes mientras se ve el inicio o el collage, la pantalla va sola al video.
   const { state, error } = useRoom(null);
@@ -54,7 +54,7 @@ export default function Pantalla() {
   return (
     <div>
       <Stage scale={scale}>
-        {vista === "inicio" && <Inicio onCollage={() => ir("collage")} onVideo={alPanel} onJuego={() => ir("juego")} onMusica={() => ir("musica")} onSinUso={sinUso} />}
+        {vista === "inicio" && <Inicio onCollage={() => ir("collage")} onVideo={alPanel} onJuego={() => ir("juego")} onArcade={() => router.push("/arcade")} onMusica={() => ir("musica")} onSinUso={sinUso} />}
         {vista === "collage" && <Collage onSalir={alInicio} fondo={fondo} />}
         {vista === "musica" && <Musica onSalir={alInicio} />}
         {vista === "juego" && <Juego scale={scale} onSalir={alInicio} />}

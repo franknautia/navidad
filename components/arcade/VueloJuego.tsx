@@ -1,0 +1,124 @@
+"use client";
+import { useCallback, useRef, useState } from "react";
+import { POPPINS } from "@/components/navidad/Stage";
+import { GameStage, Velo, Tarjeta, Sobre, Regla, Dato, BotonGrande, VolverJuegos, Pad, useVolverSolo } from "./GameStage";
+import { ARCADE } from "@/lib/arcade/config";
+import { nuevoVuelo, stepVuelo, type Vuelo } from "@/lib/arcade/vuelo";
+import { dibujarVuelo } from "@/lib/arcade/draw/vuelo";
+import { crearNieve, moverNieve, type Copo, type Ctx } from "@/lib/arcade/draw/comun";
+import { enPasos } from "@/lib/arcade/useGameLoop";
+import { useKeys } from "@/lib/arcade/useKeys";
+import { guardarRecord } from "@/lib/arcade/record";
+
+type Fase = "intro" | "juego" | "fin";
+type Dir = "arriba" | "abajo" | "izq" | "der";
+const FLECHAS: { dir: Dir; nombre: string; d: string; col: number; fila: number }[] = [
+  { dir: "arriba", nombre: "Subir", d: "m18 15-6-6-6 6", col: 2, fila: 1 },
+  { dir: "izq", nombre: "Izquierda", d: "m15 18-6-6 6-6", col: 1, fila: 2 },
+  { dir: "abajo", nombre: "Bajar", d: "m6 9 6 6 6-6", col: 2, fila: 2 },
+  { dir: "der", nombre: "Derecha", d: "m9 18 6-6-6-6", col: 3, fila: 2 },
+];
+
+/** Vuelo de Papá Noel: 60 segundos contra reloj. El estado del juego vive en refs; React solo cambia de fase. */
+export function VueloJuego() {
+  const [fase, setFaseR] = useState<Fase>("intro");
+  const faseRef = useRef<Fase>("intro");
+  const setFase = (f: Fase) => { faseRef.current = f; setFaseR(f); };
+  const [fin, setFin] = useState({ puntos: 0, regalos: 0, dulces: 0, record: 0 });
+  const g = useRef<Vuelo | null>(null);   // se crea en el navegador: las casas salen al azar
+  const nieve = useRef<Copo[] | null>(null);
+  const tactil = useRef<Record<Dir, boolean>>({ arriba: false, abajo: false, izq: false, der: false });
+  const soltar = useRef(false);           // pulsación pendiente de «soltar regalo»
+
+  const empezar = useCallback(() => {
+    if (faseRef.current === "juego") return;
+    g.current = nuevoVuelo(true);
+    tactil.current = { arriba: false, abajo: false, izq: false, der: false };
+    soltar.current = false;
+    setFase("juego");
+  }, []);
+
+  const teclas = useKeys((t) => {
+    if (faseRef.current === "juego") { if (t === "espacio" || t === "enter") soltar.current = true; }
+    else if (t === "enter" || t === "espacio") empezar();
+  }, () => faseRef.current === "juego");
+
+  const cuadro = (c: Ctx, dt: number, ahora: number) => {
+    const j = (g.current ??= nuevoVuelo(false));
+    const copos = (nieve.current ??= crearNieve(140));
+    const k = teclas.current, m = tactil.current;
+    enPasos(dt, (h) => {
+      stepVuelo(j, { arriba: k.arriba || m.arriba, abajo: k.abajo || m.abajo, izq: k.izq || m.izq, der: k.der || m.der, soltar: soltar.current || k.espacio }, h);
+      soltar.current = false;
+      moverNieve(copos, h * 60, j.speed * 0.25);
+    });
+    if (faseRef.current === "juego" && j.final) {
+      setFin({ ...j.final, record: guardarRecord("vuelo", j.final.puntos) });
+      setFase("fin");
+    }
+    dibujarVuelo(c, j, copos, ahora);
+  };
+
+  useVolverSolo(fase === "fin", ARCADE.volverIntro, () => setFase("intro"));
+
+  return (
+    <GameStage cuadro={cuadro} etiqueta="Juego Vuelo de Papá Noel. Usa las flechas para volar y la barra espaciadora para soltar regalos.">
+      {fase === "intro" && (
+        <Velo>
+          <Tarjeta ancho={820} data-fase="intro">
+            <Sobre>JUEGO NAVIDEÑO USIL</Sobre>
+            <h1 style={{ margin: "8px 0 0", fontFamily: POPPINS, fontSize: 64, lineHeight: 1.05, fontWeight: 800 }}>Vuelo de Papá Noel</h1>
+            <p style={{ margin: "14px 0 0", fontSize: 22, color: "#DCE6FC" }}>Vuela sobre los techos antes de que se acabe el tiempo y deja cada regalo justo en su chimenea.</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 14, marginTop: 30, textAlign: "left" }}>
+              <Regla titulo="+100" color="#F5D27A">por cada dulce</Regla>
+              <Regla titulo="+5 s" color="#9FE0B8">por cada reloj</Regla>
+              <Regla titulo="+300" color="#FFFFFF">regalo en la chimenea</Regla>
+              <Regla titulo="Cuidado" color="#FFB4B4" fondo="#5A1E1E">tormentas −5 s, cuervos −150</Regla>
+            </div>
+            <p style={{ margin: "26px 0 0", fontSize: 19, color: "#B3C8F8" }}>Flechas para volar · Barra espaciadora para soltar un regalo</p>
+            <BotonGrande color="#C93A3A" sombra="#7E1F1F" onClick={empezar} data-empezar aria-label="Empezar a volar">¡A volar!</BotonGrande>
+            <VolverJuegos />
+          </Tarjeta>
+        </Velo>
+      )}
+
+      {fase === "juego" && (
+        <div data-fase="juego">
+          <Pad
+            aria-label="Soltar regalo" data-pad="soltar"
+            alTocar={() => { soltar.current = true; }}
+            style={{ position: "absolute", left: 36, bottom: 32, minWidth: 210, minHeight: 92, borderRadius: 26, border: "4px solid #F5D27A", background: "rgba(201,58,58,0.92)" }}
+          >Soltar regalo</Pad>
+          <div style={{ position: "absolute", right: 36, bottom: 32, display: "grid", gridTemplateColumns: "repeat(3, 84px)", gridTemplateRows: "repeat(2, 84px)", gap: 10 }}>
+            {FLECHAS.map((f) => (
+              <Pad
+                key={f.dir} aria-label={f.nombre} data-pad={f.dir}
+                alTocar={() => { tactil.current[f.dir] = true; }} alSoltar={() => { tactil.current[f.dir] = false; }}
+                style={{ gridColumn: f.col, gridRow: f.fila, borderRadius: 22, border: "3px solid #4A73E6", background: "rgba(18,48,134,0.85)" }}
+              >
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={f.d} /></svg>
+              </Pad>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {fase === "fin" && (
+        <Velo fuerte>
+          <Tarjeta ancho={760} data-fase="fin">
+            <Sobre>¡SE ACABÓ EL TIEMPO!</Sobre>
+            <p data-dato="puntos" style={{ margin: "10px 0 0", fontFamily: POPPINS, fontSize: 112, lineHeight: 1, fontWeight: 800 }}>{fin.puntos}</p>
+            <p style={{ margin: "4px 0 0", fontSize: 22, color: "#DCE6FC" }}>puntos</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 14, marginTop: 28 }}>
+              <Dato nombre="regalos" valor={String(fin.regalos)} etiqueta="regalos entregados" />
+              <Dato nombre="dulces" valor={String(fin.dulces)} etiqueta="dulces" />
+              <Dato nombre="record" valor={String(fin.record)} etiqueta="récord de hoy" oro />
+            </div>
+            <BotonGrande color="#C93A3A" sombra="#7E1F1F" onClick={empezar} data-empezar aria-label="Jugar otra vez">Jugar otra vez</BotonGrande>
+            <VolverJuegos />
+          </Tarjeta>
+        </Velo>
+      )}
+    </GameStage>
+  );
+}
