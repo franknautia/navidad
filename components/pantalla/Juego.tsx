@@ -52,12 +52,22 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
     a.play().catch(() => window.addEventListener("pointerdown", alTocar, { once: true }));
     return () => { window.removeEventListener("pointerdown", alTocar); a.pause(); };
   }, []);
-  // «Salir» en plena partida pregunta antes. La partida sigue corriendo: hay dos personas jugando desde sus celulares.
+  // «Salir» en plena partida pregunta antes y, mientras pregunta, la partida queda en pausa.
   const [confirma, setConfirma] = useState(false);
+  const emitirRef = useRef(() => {});
   const salida = useRef({ onSalir, confirma });
   salida.current = { onSalir, confirma };
+  const pausa = useRef(false);
   const faseAhora = S.current.fase;
   useEffect(() => { if (faseAhora !== "partida" && faseAhora !== "cuenta") setConfirma(false); }, [faseAhora]);
+  // Mientras pregunta, la partida queda en pausa y los celulares se enteran.
+  const enPausa = confirma && (faseAhora === "partida" || faseAhora === "cuenta");
+  useEffect(() => {
+    pausa.current = enPausa;
+    const p = S.current.partida;
+    if (enPausa && p) for (const d of p.duendes) d.dir = 0;
+    emitirRef.current();
+  }, [enPausa]);
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -90,6 +100,7 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
       queda: p ? restante(p) : JUEGO.duracion,
       jugadores: [uno(0), uno(1)], espera: s.espera.map((e) => e.id),
       ...(s.fase === "final" ? { ganador: s.gana } : {}),
+      ...(pausa.current ? { pausa: true } : {}),
     };
   }, []);
 
@@ -98,6 +109,7 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
     canal.current?.send({ type: "broadcast", event: "state", payload: estado() });
     pinta();
   }, [estado]);
+  emitirRef.current = emitir;
 
   const subirEspera = useCallback(() => {
     const s = S.current;
@@ -177,6 +189,7 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
       const id = idDe(p), s = S.current;
       const n: number = s.jug.findIndex((x) => x?.id === id);
       if (n < 0 || !s.partida) return;
+      if (pausa.current) { s.jug[n]!.visto = performance.now(); return; } // en pausa nadie se mueve
       const i = n as 0 | 1;
       const d = Number((p as { dir?: unknown }).dir);
       const dir = d < 0 ? -1 : d > 0 ? 1 : 0;
@@ -256,7 +269,9 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
       antes = now;
       let cambio = false;
 
-      if (s.fase === "cuenta") {
+      if (pausa.current) {
+        if (s.fase === "cuenta") s.cuentaFin += dt * 1000; // la cuenta regresiva tampoco avanza
+      } else if (s.fase === "cuenta") {
         if (now >= s.cuentaFin) { s.fase = "partida"; emitir(); }
         else { const n = Math.ceil((s.cuentaFin - now) / 1000); if (n !== cuentaVista) { cuentaVista = n; cambio = true; } }
       } else if (s.fase === "partida" && s.partida) {
@@ -386,7 +401,7 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
           Salir
         </button>
       )}
-      {jugando && confirma && <ConfirmarSalida texto="La partida sigue corriendo. Si sales, se corta para los dos jugadores." alSalir={onSalir} alSeguir={() => setConfirma(false)} />}
+      {jugando && confirma && <ConfirmarSalida texto="La partida está en pausa. Si sales, se corta para los dos jugadores." alSalir={onSalir} alSeguir={() => setConfirma(false)} />}
       {s.fase === "cuenta" && (
         <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "rgba(8,21,64,0.35)" }}>
           <p style={{ margin: 0, fontFamily: POPPINS, fontSize: 30, fontWeight: 700, letterSpacing: "0.14em", color: "#F5D27A" }}>¡PREPÁRENSE!</p>

@@ -289,7 +289,8 @@ function Control({ est, yo, aviso, enviar }: { est: Estado; yo: 0 | 1; aviso: (A
   });
 
   let msg = "¡Atrapa los regalos y esquiva el carbón!", msgBg = "#123086", msgInk = "#F5D27A";
-  if (!jugando) msg = `¡Prepárate! Empieza en ${est.cuenta || 1}…`;
+  if (est.pausa) { msg = "Partida en pausa…"; msgBg = "#FFFFFF"; msgInk = "#0D2160"; }
+  else if (!jugando) msg = `¡Prepárate! Empieza en ${est.cuenta || 1}…`;
   else if (helado) { msg = `¡Te congelaron! Espera ${JUEGO.congelado} segundos`; msgBg = "#B3E1F5"; msgInk = "#0D2160"; }
   else if (aviso?.clase === "atrapa") { msg = `+${aviso.puntos}`; msgBg = "#F5D27A"; msgInk = "#0D2160"; }
   else if (aviso?.clase === "golpe") { msg = `−${Math.abs(aviso.puntos)}`; msgBg = "#C93A3A"; msgInk = "#FFFFFF"; }

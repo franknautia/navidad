@@ -35,6 +35,8 @@ export interface Estado {
   jugadores: [JugadorEstado | null, JugadorEstado | null];
   /** Celulares en espera porque la sala está llena. */
   espera: string[];
+  /** La pantalla grande está preguntando «¿Salir del juego?»: la partida no avanza. */
+  pausa?: boolean;
   /** Solo en el resultado: 0, 1 o null si es empate. */
   ganador?: 0 | 1 | null;
 }
