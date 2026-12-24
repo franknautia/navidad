@@ -1,5 +1,7 @@
 "use client";
 import { MARCA } from "@/lib/marca";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Qr } from "@/components/Qr";
 import { POPPINS } from "@/components/navidad/Stage";
@@ -65,18 +67,32 @@ export function useMusicaArcade(src: string, sonando: boolean) {
   return { activa, cambiar };
 }
 
-export function BotonMusica({ musica }: { musica: { activa: boolean; cambiar: () => void } }) {
+const BOTON_BARRA: React.CSSProperties = { minHeight: 44, padding: "0 16px", display: "flex", alignItems: "center", gap: 8, borderRadius: 999, border: "2px solid #4A73E6", background: "rgba(8,21,64,0.78)", color: "#FFFFFF", fontSize: 16, fontWeight: 700, cursor: "pointer", textDecoration: "none" };
+
+/** Barra de arriba del juego: música y «Salir». Siempre a la vista, también durante la partida. La tecla Esc también sale. */
+export function BarraJuego({ musica }: { musica: { activa: boolean; cambiar: () => void } }) {
+  const router = useRouter();
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") router.push(MARCA.rutas.juegos); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [router]);
   return (
-    <button
-      type="button" className="ar-btn" data-musica={musica.activa ? "si" : "no"} aria-pressed={musica.activa} onClick={musica.cambiar}
-      aria-label={musica.activa ? "Apagar la música" : "Prender la música"}
-      style={{ position: "absolute", left: MARCA.nautia ? 226 : 150, top: 32, minHeight: 44, padding: "0 16px", display: "flex", alignItems: "center", gap: 8, borderRadius: 999, border: "2px solid #4A73E6", background: "rgba(8,21,64,0.78)", color: "#FFFFFF", fontSize: 16, fontWeight: 700, cursor: "pointer" }}
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" />
-        {!musica.activa && <path d="M3 3l18 18" stroke="#FF8A80" />}
-      </svg>
-      {musica.activa ? "Música" : "Sin música"}
-    </button>
+    <div style={{ position: "absolute", left: MARCA.nautia ? 226 : 150, top: 32, display: "flex", gap: 10 }}>
+      <button
+        type="button" className="ar-btn" data-musica={musica.activa ? "si" : "no"} aria-pressed={musica.activa} onClick={musica.cambiar}
+        aria-label={musica.activa ? "Apagar la música" : "Prender la música"} style={BOTON_BARRA}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" />
+          {!musica.activa && <path d="M3 3l18 18" stroke="#FF8A80" />}
+        </svg>
+        {musica.activa ? "Música" : "Sin música"}
+      </button>
+      <Link href={MARCA.rutas.juegos} className="ar-btn" data-salir aria-label="Salir del juego y volver a los juegos" style={{ ...BOTON_BARRA, borderColor: "#FF8A80" }}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        Salir
+      </Link>
+    </div>
   );
 }

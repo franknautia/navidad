@@ -10,7 +10,7 @@ import { enPasos } from "@/lib/arcade/useGameLoop";
 import { useKeys } from "@/lib/arcade/useKeys";
 import { guardarRecord } from "@/lib/arcade/record";
 import { useMando } from "@/lib/arcade/useMando";
-import { MandoQr, MandoAviso, BotonMusica, useMusicaArcade } from "./Extras";
+import { MandoQr, MandoAviso, BarraJuego, useMusicaArcade } from "./Extras";
 import { MARCA, archivo } from "@/lib/marca";
 
 type Fase = "intro" | "juego" | "fin";
@@ -118,7 +118,7 @@ export function RenoJuego() {
           <MandoQr mando={mando} />
         </Velo>
       )}
-      <BotonMusica musica={musica} />
+      <BarraJuego musica={musica} />
     </GameStage>
   );
 }

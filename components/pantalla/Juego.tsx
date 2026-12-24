@@ -51,6 +51,11 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
     a.play().catch(() => window.addEventListener("pointerdown", alTocar, { once: true }));
     return () => { window.removeEventListener("pointerdown", alTocar); a.pause(); };
   }, []);
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") onSalir(); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [onSalir]);
   useEffect(() => { TIPOS.forEach((t) => cargarSprite(t).then((img) => { sprites.current[t] = img; })); }, []);
 
   const estado = useCallback((): Estado => {
@@ -361,6 +366,12 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
             )] : tarjeta;
           })}
         </div>
+      )}
+      {jugando && (
+        <button data-salir onClick={onSalir} aria-label="Salir del juego" style={{ position: "absolute", left: 32, top: 146, minHeight: 44, padding: "0 18px", display: "flex", alignItems: "center", gap: 8, borderRadius: 999, border: "2px solid #FF8A80", background: "rgba(8,21,64,0.82)", color: "#FFFFFF", fontSize: 16, fontWeight: 700, cursor: "pointer", zIndex: 2 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          Salir
+        </button>
       )}
       {s.fase === "cuenta" && (
         <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "rgba(8,21,64,0.35)" }}>
