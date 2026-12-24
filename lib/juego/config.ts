@@ -43,8 +43,9 @@ export const JUEGO = {
 
   /** Duende: tamaño, distancia de sus pies al borde inferior y hasta dónde llega su centro. */
   duende: { ancho: 170, alto: 255, suelo: 64, minX: 95, maxX: 1505, inicio: [400, 1200] as const },
-  /** Zona de manos y cabeza: mitad del ancho y altura (desde arriba de la pantalla). */
-  atrapar: { medioAncho: 82, arriba: 612, abajo: 800 },
+  /** Zona de manos y cabeza: mitad del ancho y altura (desde arriba de la pantalla).
+   *  `disputa`: si la diferencia de distancia al objeto es menor a esto, se lo llevan por turnos. */
+  atrapar: { medioAncho: 82, arriba: 612, abajo: 800, disputa: 20 },
   /** Tamaño de los objetos y márgenes donde aparecen. */
   objeto: { tam: 66, tamEstrella: 80, margen: 90 },
 } as const;
