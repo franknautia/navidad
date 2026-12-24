@@ -11,6 +11,7 @@ import { useKeys } from "@/lib/arcade/useKeys";
 import { guardarRecord } from "@/lib/arcade/record";
 import { useMando } from "@/lib/arcade/useMando";
 import { MandoQr, MandoAviso, BotonMusica, useMusicaArcade } from "./Extras";
+import { MARCA, archivo } from "@/lib/marca";
 
 type Fase = "intro" | "juego" | "fin";
 type Dir = "arriba" | "abajo" | "izq" | "der";
@@ -52,7 +53,7 @@ export function VueloJuego() {
     const j = g.current, f = faseRef.current;
     return { fase: f, puntos: f === "intro" || !j ? 0 : j.final?.puntos ?? Math.max(0, Math.round(j.score)), dato: f === "juego" && j ? `${Math.max(0, Math.ceil(j.time))} s` : "" };
   });
-  const musica = useMusicaArcade("/arcade/musica-vuelo.m4a", fase === "juego");
+  const musica = useMusicaArcade(archivo("/arcade/musica-vuelo.m4a"), fase === "juego");
 
   const cuadro = (c: Ctx, dt: number, ahora: number) => {
     const j = (g.current ??= nuevoVuelo(false));
@@ -77,7 +78,7 @@ export function VueloJuego() {
       {fase === "intro" && (
         <Velo>
           <Tarjeta ancho={820} data-fase="intro">
-            <Sobre>JUEGO NAVIDEÑO USIL</Sobre>
+            <Sobre>JUEGO NAVIDEÑO {MARCA.nombre.toUpperCase()}</Sobre>
             <h1 style={{ margin: "8px 0 0", fontFamily: POPPINS, fontSize: 64, lineHeight: 1.05, fontWeight: 800 }}>Vuelo de Papá Noel</h1>
             <p style={{ margin: "14px 0 0", fontSize: 22, color: "#DCE6FC" }}>Vuela sobre los techos antes de que se acabe el tiempo y deja cada regalo justo en su chimenea.</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 14, marginTop: 30, textAlign: "left" }}>

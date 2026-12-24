@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { publicOrigin } from "@/lib/site";
+import { direccionCelular, enlaceCelular } from "@/lib/site";
+import { MARCA, archivo } from "@/lib/marca";
 import { Qr } from "@/components/Qr";
 import { Snow } from "@/components/Decor";
 import { PineGarland, Pueblo } from "@/components/navidad/Decor2";
@@ -309,15 +310,15 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
   }, [emitir, aSala, nuevosJugadores, subirEspera]);
 
   const s = S.current, p = s.partida, now = typeof performance === "undefined" ? 0 : performance.now();
-  const link = codigo ? `${publicOrigin()}/jugar/${codigo}` : "";
-  const host = publicOrigin().replace(/^https?:\/\//, "");
+  const link = codigo ? enlaceCelular("jugar", codigo) : "";
+  const host = direccionCelular("jugar");
   const queda = p ? restante(p) : JUEGO.duracion;
   const apuro = s.fase === "partida" && queda <= JUEGO.tramoFinal;
   const jugando = s.fase === "partida" || s.fase === "cuenta";
 
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden", color: "#FFFFFF" }} data-fase={s.fase} data-codigo={codigo}>
-      <audio ref={musica} data-musica-juego src="/juego/musica.m4a" loop preload="auto" />
+      <audio ref={musica} data-musica-juego src={archivo(MARCA.nautia ? "/arcade/musica-atrapa.m4a" : "/juego/musica.m4a")} loop preload="auto" />
       <Pueblo />
       {!jugando && <div style={{ position: "absolute", inset: 0, background: s.fase === "final" ? "rgba(8,21,64,0.5)" : "rgba(8,21,64,0.55)" }} />}
       {s.fase !== "final" && <Snow count={jugando ? 40 : 50} />}
@@ -376,6 +377,8 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
       {/* ---------- Sala ---------- */}
       {s.fase === "sala" && (
         <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {MARCA.nautia && <img src={MARCA.logo.src} alt={MARCA.logo.alt} style={{ position: "absolute", right: 48, top: 92, height: 40 }} />}
           <button onClick={onSalir} style={{ position: "absolute", left: 40, top: 84, fontSize: 18, fontWeight: 600, color: "#F5D27A", background: "none", border: 0, cursor: "pointer", padding: "10px 4px" }}>‹ Volver al inicio</button>
           <div style={{ position: "absolute", left: 0, right: 0, top: 84, textAlign: "center", pointerEvents: "none" }}>
             <p style={{ margin: 0, fontFamily: POPPINS, fontSize: 18, fontWeight: 600, letterSpacing: "0.14em", color: "#F5D27A" }}>JUEGO NAVIDEÑO · 2 JUGADORES</p>
@@ -386,7 +389,7 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
             <div style={{ borderRadius: 24, background: "#FFFFFF", color: "#0D2160", padding: "26px 28px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
               <p style={{ margin: 0, fontFamily: POPPINS, fontSize: 24, fontWeight: 800 }}>Escanea y usa tu celular como control</p>
               {link ? <Qr text={link} size={208} className="mt-1" /> : <div style={{ width: 208, height: 208, marginTop: 4 }} />}
-              <p style={{ margin: "2px 0 0", fontSize: 16, lineHeight: 1.3, color: "#4D5468" }}>o entra a <b style={{ color: "#0D2160" }}>{host}/jugar</b><br />y escribe el código</p>
+              <p style={{ margin: "2px 0 0", fontSize: 16, lineHeight: 1.3, color: "#4D5468" }}>o entra a <b style={{ color: "#0D2160" }}>{host}</b><br />y escribe el código</p>
               <p style={{ margin: "2px 0 0", fontFamily: POPPINS, fontSize: 40, lineHeight: 1.1, fontWeight: 800, letterSpacing: "0.08em", color: "#C93A3A" }}>{codigo || "···"}</p>
               {!enLinea && codigo && <p className="nv-pulse" style={{ margin: "4px 0 0", fontSize: 15, fontWeight: 700, color: "#8F6E42" }}>Conectando la sala…</p>}
             </div>

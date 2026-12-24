@@ -11,6 +11,7 @@ import { useKeys } from "@/lib/arcade/useKeys";
 import { guardarRecord } from "@/lib/arcade/record";
 import { useMando } from "@/lib/arcade/useMando";
 import { MandoQr, MandoAviso, BotonMusica, useMusicaArcade } from "./Extras";
+import { MARCA, archivo } from "@/lib/marca";
 
 type Fase = "intro" | "juego" | "fin";
 
@@ -44,7 +45,7 @@ export function RenoJuego() {
     const j = g.current, f = faseRef.current;
     return { fase: f, puntos: f === "intro" ? 0 : j.final?.puntos ?? puntosReno(j), dato: f === "juego" ? (j.vidas === 1 ? "1 vida" : `${j.vidas} vidas`) : "" };
   });
-  const musica = useMusicaArcade("/arcade/musica-reno.m4a", fase === "juego");
+  const musica = useMusicaArcade(archivo("/arcade/musica-reno.m4a"), fase === "juego");
 
   const cuadro = (c: Ctx, dt: number, ahora: number) => {
     const copos = (nieve.current ??= crearNieve(120));
@@ -69,7 +70,7 @@ export function RenoJuego() {
       {fase === "intro" && (
         <Velo>
           <Tarjeta ancho={800} data-fase="intro">
-            <Sobre>JUEGO NAVIDEÑO USIL</Sobre>
+            <Sobre>JUEGO NAVIDEÑO {MARCA.nombre.toUpperCase()}</Sobre>
             <h1 style={{ margin: "8px 0 0", fontFamily: POPPINS, fontSize: 64, lineHeight: 1.05, fontWeight: 800 }}>Reno saltarín</h1>
             <p style={{ margin: "14px 0 0", fontSize: 22, color: "#DCE6FC" }}>El reno corre cada vez más rápido. Salta los muñecos y regalos, agáchate ante los adornos que cuelgan y junta bastones de caramelo.</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 14, marginTop: 30, textAlign: "left" }}>

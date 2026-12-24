@@ -1,9 +1,11 @@
 import type { Resumen } from "./motor";
+import { arreglaCodigoDe, nuevoCodigoDe, patronDe } from "../codigo";
 
 /** Mensajes por el canal de tiempo real `sala:[codigo]` (Supabase Realtime, sin base de datos). */
 export const canalDe = (codigo: string) => `sala:${codigo}`;
-export const CODIGO = /^NAV-\d{3}$/;
-export const nuevoCodigo = () => `NAV-${Math.floor(100 + Math.random() * 900)}`;
+export const CODIGO = patronDe("NAV");
+export const nuevoCodigo = (rnd?: () => number) => nuevoCodigoDe("NAV", rnd);
+export const arreglaCodigo = (v: string) => arreglaCodigoDe("NAV", v);
 
 export const limpiaNombre = (s: unknown) =>
   String(s ?? "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 12);

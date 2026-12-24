@@ -40,3 +40,24 @@ npm run dev           # luego revisar y corregir en /admin/marcar y Guardar
 ## Supabase
 Proyecto `navidad` (yezqmovfcthqjpdmhhrd). Esquema en `supabase/migrations/`, función en `supabase/functions/service-proxy/`.
 Borrado a los 7 días: Vercel Cron diario → `/api/cron/cleanup` (requiere `CRON_SECRET`).
+
+## Versión Nautia (solo los juegos)
+
+Los tres juegos (Atrapa la Navidad, Vuelo de Papá Noel y Reno saltarín) también se publican con la marca Nautia en
+`https://nautia.space/feliznavidad/`, como sitio estático: no usa servidor propio ni base de datos; la pantalla y los
+celulares se hablan por Supabase Realtime.
+
+- `npm run build:nautia` arma el sitio en `nautia/sitio/` (ver `tools/nautia-build.mjs`): copia componentes y lógica,
+  cambia los azules de USIL por los verdes de Nautia, usa las páginas de `nautia/app` y exporta con la carpeta base
+  `/feliznavidad`. La versión USIL no cambia.
+- Marca, rutas y enlaces del QR salen de `lib/marca.ts` (`NEXT_PUBLIC_MARCA=nautia`). En el sitio estático el código
+  de la sesión viaja en `?c=`: `/feliznavidad/jugar/?c=NAV-7K3M9` y `/feliznavidad/mando/?c=ARC-7K3M9`.
+- Publicar: subir el contenido de `nautia/sitio/` a `public_html/feliznavidad/` del hosting y dejar ahí
+  `nautia-blanco.png` (logo) y `favicon.ico`, que ya están en el servidor y no se guardan en este repositorio.
+- La música de Atrapa en esta versión es propia (`public/arcade/musica-atrapa.m4a`, de `tools/musica_arcade.py`).
+
+### Sesiones
+
+Cada pantalla que abre un juego crea su propia sesión con un código de 5 letras y números (`lib/codigo.ts`, más de
+28 millones de combinaciones, sin 0/1/I/L/O). Los celulares entran a esa sesión con el QR o escribiendo el código;
+dos pantallas abiertas a la vez nunca comparten jugadores.

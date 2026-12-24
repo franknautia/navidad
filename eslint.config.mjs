@@ -20,6 +20,8 @@ const eslintConfig = [
       "next-env.d.ts",
       "public/mediapipe/**",
       "supabase/functions/**",
+      "nautia/sitio/**",
+      ".nautia-build/**",
     ],
   },
 ];

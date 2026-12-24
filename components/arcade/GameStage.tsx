@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Stage, useStageScale, POPPINS, STAGE_W, STAGE_H } from "@/components/navidad/Stage";
 import { useGameLoop } from "@/lib/arcade/useGameLoop";
 import { usarFuentes, type Ctx } from "@/lib/arcade/draw/comun";
+import { MARCA } from "@/lib/marca";
 
 /**
  * Escenario de un juego arcade: lienzo lógico de 1600 × 900 que se escala completo a la ventana (16:9, sin deformar).
@@ -40,7 +41,7 @@ export function GameStage({ cuadro, etiqueta, children }: { cuadro: (c: Ctx, dt:
       <div style={{ position: "absolute", inset: 0, background: "#0D2160", color: "#FFFFFF", fontFamily: "var(--font-source), system-ui, sans-serif", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" }}>
         <canvas ref={cv} width={STAGE_W} height={STAGE_H} role="img" aria-label={etiqueta} style={{ position: "absolute", inset: 0, width: STAGE_W, height: STAGE_H, display: "block" }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-usil.png" alt="USIL" style={{ position: "absolute", left: 30, top: 22, height: 64, pointerEvents: "none" }} />
+        <img src={MARCA.logo.src} alt={MARCA.logo.alt} style={{ position: "absolute", left: 30, top: MARCA.nautia ? 34 : 22, height: 64 * MARCA.logo.escala, pointerEvents: "none" }} />
         {children}
       </div>
     </Stage>
@@ -87,7 +88,7 @@ export function BotonGrande({ color, sombra, children, ...rest }: { color: strin
 
 export const VolverJuegos = () => (
   <p style={{ margin: "20px 0 0", fontSize: 18 }}>
-    <Link href="/arcade" data-volver style={{ color: "#B3C8F8", padding: "8px 14px" }}>Volver a los juegos</Link>
+    <Link href={MARCA.rutas.juegos} data-volver style={{ color: "#B3C8F8", padding: "8px 14px" }}>Volver a los juegos</Link>
   </p>
 );
 

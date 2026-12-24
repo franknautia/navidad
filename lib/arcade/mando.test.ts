@@ -2,15 +2,25 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CODIGO_MANDO, MANDO, arreglaCodigoMando, canalMando, esPulso, limpiaBotones, nuevoCodigoMando, ocupar, vigente } from "./mando";
 
-test("código del control: ARC- y 3 números", () => {
+test("código de sesión: ARC- y 5 caracteres que no se confunden", () => {
   for (const r of [0, 0.5, 0.999999]) assert.match(nuevoCodigoMando(() => r), CODIGO_MANDO);
-  assert.equal(nuevoCodigoMando(() => 0), "ARC-100");
-  assert.equal(canalMando("ARC-123"), "mando:ARC-123");
+  assert.equal(nuevoCodigoMando(() => 0), "ARC-22222");
+  assert.equal(nuevoCodigoMando(() => 0.999999), "ARC-ZZZZZ");
+  assert.equal(canalMando("ARC-7K3M9"), "mando:ARC-7K3M9");
+  assert.doesNotMatch("ARC-123", CODIGO_MANDO);
+  assert.doesNotMatch("ARC-7K3M0", CODIGO_MANDO);
+});
+
+test("cada pantalla recibe su propia sesión", () => {
+  const vistos = new Set<string>();
+  for (let i = 0; i < 2000; i++) vistos.add(nuevoCodigoMando());
+  assert.equal(vistos.size, 2000);
 });
 
 test("el código escrito a mano se ordena solo", () => {
-  assert.equal(arreglaCodigoMando("arc-4 5 6"), "ARC-456");
-  assert.equal(arreglaCodigoMando("7891"), "ARC-789");
+  assert.equal(arreglaCodigoMando("arc-7k 3m9"), "ARC-7K3M9");
+  assert.equal(arreglaCodigoMando("7k3m9xx"), "ARC-7K3M9");
+  assert.equal(arreglaCodigoMando("arc7k3"), "ARC-7K3");
   assert.equal(arreglaCodigoMando(""), "ARC-");
 });
 

@@ -44,3 +44,6 @@ next-env.d.ts
 /public/mediapipe/wasm
 !.env.example
 __pycache__/
+
+# versión Nautia: carpeta de trabajo del build
+/.nautia-build/

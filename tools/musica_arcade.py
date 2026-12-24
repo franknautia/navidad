@@ -1,10 +1,10 @@
-"""Compone y sintetiza las dos canciones de los juegos arcade (estilo consola de 8 bits).
+"""Compone y sintetiza las canciones de los juegos arcade (estilo consola de 8 bits).
 
 Melodías propias, escritas aquí nota por nota: onda cuadrada para la melodía y el arpegio,
 triángulo para el bajo y ruido para la percusión. No usa muestras ni música de terceros.
 
 Uso:  python3 tools/musica_arcade.py carpeta_de_salida
-      (deja vuelo.wav y reno.wav; luego se pasan a .m4a con ffmpeg, ver README)
+      (deja vuelo.wav, reno.wav y atrapa.wav; luego se pasan a .m4a con ffmpeg, ver README)
 """
 import sys
 import wave
@@ -47,7 +47,7 @@ def envolvente(n, ataque=0.004, caida=0.0, suelta=0.02, piso=1.0):
 
 ACORDES = {
     "C": ["C", "E", "G"], "G": ["G", "B", "D"], "Am": ["A", "C", "E"], "F": ["F", "A", "C"],
-    "Dm": ["D", "F", "A"], "E": ["E", "G#", "B"],
+    "Dm": ["D", "F", "A"], "E": ["E", "G#", "B"], "D": ["D", "F#", "A"], "Em": ["E", "G", "B"],
 }
 
 
@@ -161,6 +161,26 @@ RENO = [
     (["E"], "E6 - G#5 B5 E6 - - ."),
 ]
 
+# Canción 3 — «Duendes a la carrera» (sol mayor, juguetona). Para Atrapa la Navidad en la versión Nautia.
+ATRAPA = [
+    (["G"], "G5 B5 D6 B5 G5 - B5 D6"),
+    (["C"], "E6 - C6 G5 E6 - C6 ."),
+    (["G"], "D6 B5 G5 B5 D6 - G6 D6"),
+    (["D"], "A5 - F#5 A5 D6 - - ."),
+    (["Em"], "E5 G5 B5 E6 B5 G5 E6 -"),
+    (["C"], "C6 E6 G6 E6 C6 - E6 C6"),
+    (["Am", "D"], "A5 C6 E6 C6 D6 F#5 A5 D6"),
+    (["G"], "G5 - B5 D6 G6 - . ."),
+    (["C"], "E6 E6 G6 E6 C6 - G5 C6"),
+    (["G"], "D6 D6 G6 D6 B5 - G5 B5"),
+    (["Am"], "C6 C6 E6 C6 A5 - E5 A5"),
+    (["D"], "F#5 A5 D6 F#6 D6 - - ."),
+    (["Em"], "G5 B5 E6 - B5 G5 E5 -"),
+    (["C"], "G5 C6 E6 - C6 G5 E5 -"),
+    (["D"], "A5 D6 F#6 D6 A5 D6 F#5 A5"),
+    (["G"], "G5 B5 D6 G6 G5 - - ."),
+]
+
 
 def guardar(ruta, x):
     with wave.open(ruta, "wb") as w:
@@ -174,4 +194,5 @@ if __name__ == "__main__":
     salida = sys.argv[1]
     guardar(f"{salida}/vuelo.wav", cancion(150, VUELO, 1))
     guardar(f"{salida}/reno.wav", cancion(168, RENO, 2))
+    guardar(f"{salida}/atrapa.wav", cancion(138, ATRAPA, 3))
     print("listo")

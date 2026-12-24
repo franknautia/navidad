@@ -1,4 +1,5 @@
 "use client";
+import { MARCA } from "@/lib/marca";
 import { useEffect, useRef, useState } from "react";
 import { Qr } from "@/components/Qr";
 import { POPPINS } from "@/components/navidad/Stage";
@@ -21,7 +22,7 @@ export function MandoQr({ mando }: { mando: Mando }) {
           <div style={{ display: "flex", justifyContent: "center", marginTop: 8 }}><Qr text={mando.link} size={232} /></div>
         </>
       )}
-      <p style={{ margin: "6px 0 0", fontSize: 15, color: "#4D5468" }}>o entra a <b style={{ color: "#0D2160" }}>{mando.host}/mando</b></p>
+      <p style={{ margin: "6px 0 0", fontSize: 15, color: "#4D5468" }}>o entra a <b style={{ color: "#0D2160" }}>{mando.host}</b></p>
       <p data-mando-codigo style={{ margin: "2px 0 0", fontFamily: POPPINS, fontSize: 34, lineHeight: 1.1, fontWeight: 800, letterSpacing: "0.08em", color: "#C93A3A" }}>{mando.codigo}</p>
     </aside>
   );
@@ -32,7 +33,7 @@ export function MandoAviso({ mando }: { mando: Mando }) {
   if (!mando.codigo) return null;
   return (
     <p data-mando-aviso style={{ position: "absolute", left: 30, top: 100, margin: 0, padding: "6px 14px", borderRadius: 999, background: "rgba(8,21,64,0.78)", border: `2px solid ${mando.conectado ? "#9FE0B8" : "#4A73E6"}`, fontSize: 16, fontWeight: 700, color: mando.conectado ? "#9FE0B8" : "#DCE6FC" }}>
-      {mando.conectado ? "Celular conectado" : `Celular: ${mando.host}/mando · ${mando.codigo}`}
+      {mando.conectado ? "Celular conectado" : `Celular: ${mando.host} · ${mando.codigo}`}
     </p>
   );
 }
@@ -69,7 +70,7 @@ export function BotonMusica({ musica }: { musica: { activa: boolean; cambiar: ()
     <button
       type="button" className="ar-btn" data-musica={musica.activa ? "si" : "no"} aria-pressed={musica.activa} onClick={musica.cambiar}
       aria-label={musica.activa ? "Apagar la música" : "Prender la música"}
-      style={{ position: "absolute", left: 150, top: 32, minHeight: 44, padding: "0 16px", display: "flex", alignItems: "center", gap: 8, borderRadius: 999, border: "2px solid #4A73E6", background: "rgba(8,21,64,0.78)", color: "#FFFFFF", fontSize: 16, fontWeight: 700, cursor: "pointer" }}
+      style={{ position: "absolute", left: MARCA.nautia ? 226 : 150, top: 32, minHeight: 44, padding: "0 16px", display: "flex", alignItems: "center", gap: 8, borderRadius: 999, border: "2px solid #4A73E6", background: "rgba(8,21,64,0.78)", color: "#FFFFFF", fontSize: 16, fontWeight: 700, cursor: "pointer" }}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" />

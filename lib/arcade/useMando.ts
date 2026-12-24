@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { publicOrigin } from "@/lib/site";
+import { direccionCelular, enlaceCelular } from "@/lib/site";
 import { CODIGO_MANDO, MANDO, canalMando, esPulso, limpiaBotones, nuevoCodigoMando, ocupar, sinBotones, vigente, type Botones, type EstadoMando, type JuegoArcade, type Pulso, type Puesto } from "./mando";
 
 type Resumen = Pick<EstadoMando, "fase" | "puntos" | "dato">;
@@ -77,7 +77,6 @@ export function useMando(juego: JuegoArcade, alPulso: (k: Pulso) => void, resume
     };
   }, [codigo, juego]);
 
-  const origen = publicOrigin();
-  return { codigo, conectado, botones, link: codigo ? `${origen}/mando/${codigo}` : "", host: origen.replace(/^https?:\/\//, "") };
+  return { codigo, conectado, botones, link: codigo ? enlaceCelular("mando", codigo) : "", host: direccionCelular("mando") };
 }
 export type Mando = ReturnType<typeof useMando>;

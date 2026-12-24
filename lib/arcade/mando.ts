@@ -3,6 +3,8 @@
  * Canal de tiempo real `mando:[codigo]` (Supabase Realtime, sin base de datos): la pantalla grande calcula
  * todo el juego; el celular solo manda qué botones están apretados y recibe un resumen para mostrarlo.
  */
+import { arreglaCodigoDe, nuevoCodigoDe, patronDe } from "../codigo";
+
 export type JuegoArcade = "vuelo" | "reno";
 export type FaseMando = "intro" | "juego" | "fin" | "cerrada";
 export type Botones = { arriba: boolean; abajo: boolean; izq: boolean; der: boolean };
@@ -21,9 +23,9 @@ export interface EstadoMando {
 }
 
 export const canalMando = (codigo: string) => `mando:${codigo}`;
-export const CODIGO_MANDO = /^ARC-\d{3}$/;
-export const nuevoCodigoMando = (rnd: () => number = Math.random) => `ARC-${Math.floor(100 + rnd() * 900)}`;
-export const arreglaCodigoMando = (v: string) => `ARC-${v.toUpperCase().replace(/^ARC-?/, "").replace(/\D/g, "").slice(0, 3)}`;
+export const CODIGO_MANDO = patronDe("ARC");
+export const nuevoCodigoMando = (rnd?: () => number) => nuevoCodigoDe("ARC", rnd);
+export const arreglaCodigoMando = (v: string) => arreglaCodigoDe("ARC", v);
 
 export const MANDO = {
   /** El celular avisa que sigue ahí cada tantos ms. */

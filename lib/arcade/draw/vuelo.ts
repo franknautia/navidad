@@ -1,5 +1,6 @@
 import { geomCasa, type Vuelo, type Casa } from "../vuelo";
 import { F, rr, pildora, cuentaAtras, textosFlotantes, dibujarNieve, cuervo, sacudida, type Ctx, type Copo } from "./comun";
+import { MARCA } from "@/lib/marca";
 
 export function dibujarVuelo(c: Ctx, g: Vuelo, nieve: Copo[], ahora: number) {
   c.save();
@@ -175,7 +176,7 @@ function trineo(c: Ctx, x: number, y0: number, ahora: number) {
   c.fillStyle = "#B32F2F";
   c.beginPath(); c.moveTo(x - 72, y - 34); c.quadraticCurveTo(x - 80, y + 14, x - 40, y + 18); c.lineTo(x + 60, y + 18); c.quadraticCurveTo(x + 84, y + 10, x + 76, y - 18);
   c.quadraticCurveTo(x + 64, y - 6, x + 50, y - 8); c.lineTo(x - 50, y - 8); c.quadraticCurveTo(x - 58, y - 30, x - 72, y - 34); c.fill();
-  c.fillStyle = "#F5D27A"; c.font = `800 16px ${F.pop}`; c.textAlign = "center"; c.fillText("USIL", x, y + 11);
+  c.fillStyle = "#F5D27A"; c.font = `800 ${MARCA.nautia ? 14 : 16}px ${F.pop}`; c.textAlign = "center"; c.fillText(MARCA.nombre.toUpperCase(), x, y + 11);
   // patines
   c.strokeStyle = "#E2BC6F"; c.lineWidth = 5;
   c.beginPath(); c.moveTo(x - 50, y + 18); c.lineTo(x - 50, y + 30); c.moveTo(x + 44, y + 18); c.lineTo(x + 44, y + 30); c.stroke();
