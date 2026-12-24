@@ -114,3 +114,5 @@ body { font-family: var(--font-source), system-ui, sans-serif; -webkit-tap-highl
 @media (prefers-reduced-motion: reduce) {
   .snow i, .garland b, .bob, .ar-fly, .ar-jump, .ar-tw circle { animation: none; }
 }
+.ar-cae { animation: ar-cae 3.2s linear infinite; }
+@keyframes ar-cae { 0% { transform: translateY(-60px) rotate(-20deg); } 100% { transform: translateY(250px) rotate(200deg); } }

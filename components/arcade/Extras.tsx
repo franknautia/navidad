@@ -1,6 +1,5 @@
 "use client";
 import { MARCA } from "@/lib/marca";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Qr } from "@/components/Qr";
@@ -69,15 +68,46 @@ export function useMusicaArcade(src: string, sonando: boolean) {
 
 const BOTON_BARRA: React.CSSProperties = { minHeight: 44, padding: "0 16px", display: "flex", alignItems: "center", gap: 8, borderRadius: 999, border: "2px solid #4A73E6", background: "rgba(8,21,64,0.78)", color: "#FFFFFF", fontSize: 16, fontWeight: 700, cursor: "pointer", textDecoration: "none" };
 
-/** Barra de arriba del juego: música y «Salir». Siempre a la vista, también durante la partida. La tecla Esc también sale. */
-export function BarraJuego({ musica }: { musica: { activa: boolean; cambiar: () => void } }) {
+/** Pregunta antes de cortar una partida. La usan los tres juegos. */
+export function ConfirmarSalida({ texto, alSalir, alSeguir }: { texto: string; alSalir: () => void; alSeguir: () => void }) {
+  const boton: React.CSSProperties = { minHeight: 64, padding: "0 34px", borderRadius: 999, fontFamily: POPPINS, fontSize: 22, fontWeight: 800, cursor: "pointer" };
+  return (
+    <div data-confirmar-salida role="dialog" aria-modal="true" aria-labelledby="salida-titulo" style={{ position: "absolute", inset: 0, zIndex: 20, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(8,21,64,0.72)" }}>
+      <div style={{ width: 640, boxSizing: "border-box", padding: "40px 44px", borderRadius: 32, background: "#0D2160", border: "3px solid #F5D27A", boxShadow: "0 30px 80px rgba(0,0,0,0.45)", textAlign: "center", color: "#FFFFFF" }}>
+        <h2 id="salida-titulo" style={{ margin: 0, fontFamily: POPPINS, fontSize: 44, lineHeight: 1.1, fontWeight: 800 }}>¿Salir del juego?</h2>
+        <p style={{ margin: "12px 0 0", fontSize: 21, lineHeight: 1.35, color: "#DCE6FC" }}>{texto}</p>
+        <div style={{ display: "flex", justifyContent: "center", gap: 16, marginTop: 28 }}>
+          <button type="button" autoFocus className="ar-btn" data-seguir onClick={alSeguir} style={{ ...boton, border: 0, background: "#2A7048", color: "#FFFFFF" }}>Seguir jugando</button>
+          <button type="button" className="ar-btn" data-salir-si onClick={alSalir} style={{ ...boton, border: "3px solid #FF8A80", background: "transparent", color: "#FFFFFF" }}>Sí, salir</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Barra de arriba del juego: música y «Salir». Siempre a la vista, también durante la partida. La tecla Esc hace lo mismo.
+ * En plena partida «Salir» pregunta antes y, mientras pregunta, avisa con `alPausar` para detener el juego.
+ */
+export function BarraJuego({ musica, enPartida, alPausar }: { musica: { activa: boolean; cambiar: () => void }; enPartida: boolean; alPausar: (pausa: boolean) => void }) {
   const router = useRouter();
+  const [pregunta, setPregunta] = useState(false);
+  const abierta = pregunta && enPartida;
+  const pausar = useRef(alPausar);
+  pausar.current = alPausar;
+  useEffect(() => { pausar.current(abierta); }, [abierta]);
+  useEffect(() => { if (!enPartida) setPregunta(false); }, [enPartida]);
+  const salir = () => router.push(MARCA.rutas.juegos);
+  const pedir = () => { if (enPartida) setPregunta(true); else salir(); };
+  const ref = useRef({ pedir, abierta });
+  ref.current = { pedir, abierta };
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") router.push(MARCA.rutas.juegos); };
+    const tecla = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (ref.current.abierta) setPregunta(false); else ref.current.pedir(); };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
-  }, [router]);
+  }, []);
   return (
+    <>
     <div style={{ position: "absolute", left: MARCA.nautia ? 226 : 150, top: 32, display: "flex", gap: 10 }}>
       <button
         type="button" className="ar-btn" data-musica={musica.activa ? "si" : "no"} aria-pressed={musica.activa} onClick={musica.cambiar}
@@ -89,10 +119,12 @@ export function BarraJuego({ musica }: { musica: { activa: boolean; cambiar: () 
         </svg>
         {musica.activa ? "Música" : "Sin música"}
       </button>
-      <Link href={MARCA.rutas.juegos} className="ar-btn" data-salir aria-label="Salir del juego y volver a los juegos" style={{ ...BOTON_BARRA, borderColor: "#FF8A80" }}>
+      <button type="button" className="ar-btn" data-salir onClick={pedir} aria-label="Salir del juego y volver a los juegos" style={{ ...BOTON_BARRA, borderColor: "#FF8A80" }}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         Salir
-      </Link>
+      </button>
     </div>
+    {abierta && <ConfirmarSalida texto="La partida está en pausa. Si sales, se pierde el puntaje de esta partida." alSalir={salir} alSeguir={() => setPregunta(false)} />}
+    </>
   );
 }

@@ -5,6 +5,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { direccionCelular, enlaceCelular } from "@/lib/site";
 import { MARCA, archivo } from "@/lib/marca";
 import { Qr } from "@/components/Qr";
+import { ConfirmarSalida } from "@/components/arcade/Extras";
 import { Snow } from "@/components/Decor";
 import { PineGarland, Pueblo } from "@/components/navidad/Decor2";
 import { Elf } from "@/components/navidad/Elf";
@@ -51,11 +52,23 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
     a.play().catch(() => window.addEventListener("pointerdown", alTocar, { once: true }));
     return () => { window.removeEventListener("pointerdown", alTocar); a.pause(); };
   }, []);
+  // «Salir» en plena partida pregunta antes. La partida sigue corriendo: hay dos personas jugando desde sus celulares.
+  const [confirma, setConfirma] = useState(false);
+  const salida = useRef({ onSalir, confirma });
+  salida.current = { onSalir, confirma };
+  const faseAhora = S.current.fase;
+  useEffect(() => { if (faseAhora !== "partida" && faseAhora !== "cuenta") setConfirma(false); }, [faseAhora]);
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") onSalir(); };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const f = S.current.fase;
+      if (salida.current.confirma) setConfirma(false);
+      else if (f === "partida" || f === "cuenta") setConfirma(true);
+      else salida.current.onSalir();
+    };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
-  }, [onSalir]);
+  }, []);
   useEffect(() => { TIPOS.forEach((t) => cargarSprite(t).then((img) => { sprites.current[t] = img; })); }, []);
 
   const estado = useCallback((): Estado => {
@@ -368,11 +381,12 @@ export function Juego({ scale, onSalir }: { scale: number; onSalir: () => void }
         </div>
       )}
       {jugando && (
-        <button data-salir onClick={onSalir} aria-label="Salir del juego" style={{ position: "absolute", left: 32, top: 146, minHeight: 44, padding: "0 18px", display: "flex", alignItems: "center", gap: 8, borderRadius: 999, border: "2px solid #FF8A80", background: "rgba(8,21,64,0.82)", color: "#FFFFFF", fontSize: 16, fontWeight: 700, cursor: "pointer", zIndex: 2 }}>
+        <button data-salir onClick={() => setConfirma(true)} aria-label="Salir del juego" style={{ position: "absolute", left: 32, top: 146, minHeight: 44, padding: "0 18px", display: "flex", alignItems: "center", gap: 8, borderRadius: 999, border: "2px solid #FF8A80", background: "rgba(8,21,64,0.82)", color: "#FFFFFF", fontSize: 16, fontWeight: 700, cursor: "pointer", zIndex: 2 }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           Salir
         </button>
       )}
+      {jugando && confirma && <ConfirmarSalida texto="La partida sigue corriendo. Si sales, se corta para los dos jugadores." alSalir={onSalir} alSeguir={() => setConfirma(false)} />}
       {s.fase === "cuenta" && (
         <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "rgba(8,21,64,0.35)" }}>
           <p style={{ margin: 0, fontFamily: POPPINS, fontSize: 30, fontWeight: 700, letterSpacing: "0.14em", color: "#F5D27A" }}>¡PREPÁRENSE!</p>

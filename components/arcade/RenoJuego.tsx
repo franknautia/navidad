@@ -23,6 +23,7 @@ export function RenoJuego() {
   const [fin, setFin] = useState({ puntos: 0, metros: 0, bastones: 0, record: 0 });
   const g = useRef<Reno>(nuevoReno(false));
   const nieve = useRef<Copo[] | null>(null);
+  const pausa = useRef(false);            // «¿Salir del juego?» a la vista: el juego no avanza
   const salto = useRef(false);          // pulsación pendiente de «saltar»
   const agachaTactil = useRef(false);   // botón «Agacharse» apretado
 
@@ -34,9 +35,10 @@ export function RenoJuego() {
   }, []);
 
   const teclas = useKeys((t) => {
+    if (pausa.current) return;
     if (faseRef.current === "juego") { if (t === "arriba" || t === "espacio") salto.current = true; }
     else if (t === "enter" || t === "espacio") empezar();
-  }, () => faseRef.current === "juego");
+  }, () => faseRef.current === "juego" && !pausa.current);
 
   const mando = useMando("reno", (k) => {
     if (k === "empezar") empezar();
@@ -49,7 +51,7 @@ export function RenoJuego() {
 
   const cuadro = (c: Ctx, dt: number, ahora: number) => {
     const copos = (nieve.current ??= crearNieve(120));
-    enPasos(dt, (h) => {
+    if (!pausa.current) enPasos(dt, (h) => {
       const j = g.current;
       stepReno(j, { saltar: salto.current, agachar: teclas.current.abajo || agachaTactil.current || mando.botones.current.abajo }, h);
       salto.current = false;
@@ -118,7 +120,7 @@ export function RenoJuego() {
           <MandoQr mando={mando} />
         </Velo>
       )}
-      <BarraJuego musica={musica} />
+      <BarraJuego musica={musica} enPartida={fase === "juego"} alPausar={(v) => { pausa.current = v; }} />
     </GameStage>
   );
 }

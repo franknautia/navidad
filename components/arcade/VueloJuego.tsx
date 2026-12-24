@@ -30,6 +30,7 @@ export function VueloJuego() {
   const [fin, setFin] = useState({ puntos: 0, regalos: 0, dulces: 0, record: 0 });
   const g = useRef<Vuelo | null>(null);   // se crea en el navegador: las casas salen al azar
   const nieve = useRef<Copo[] | null>(null);
+  const pausa = useRef(false);            // «¿Salir del juego?» a la vista: el juego no avanza
   const tactil = useRef<Record<Dir, boolean>>({ arriba: false, abajo: false, izq: false, der: false });
   const soltar = useRef(false);           // pulsación pendiente de «soltar regalo»
 
@@ -42,9 +43,10 @@ export function VueloJuego() {
   }, []);
 
   const teclas = useKeys((t) => {
+    if (pausa.current) return;
     if (faseRef.current === "juego") { if (t === "espacio" || t === "enter") soltar.current = true; }
     else if (t === "enter" || t === "espacio") empezar();
-  }, () => faseRef.current === "juego");
+  }, () => faseRef.current === "juego" && !pausa.current);
 
   const mando = useMando("vuelo", (k) => {
     if (k === "empezar") empezar();
@@ -59,7 +61,7 @@ export function VueloJuego() {
     const j = (g.current ??= nuevoVuelo(false));
     const copos = (nieve.current ??= crearNieve(140));
     const k = teclas.current, m = tactil.current, r = mando.botones.current;
-    enPasos(dt, (h) => {
+    if (!pausa.current) enPasos(dt, (h) => {
       stepVuelo(j, { arriba: k.arriba || m.arriba || r.arriba, abajo: k.abajo || m.abajo || r.abajo, izq: k.izq || m.izq || r.izq, der: k.der || m.der || r.der, soltar: soltar.current || k.espacio }, h);
       soltar.current = false;
       moverNieve(copos, h * 60, j.speed * 0.25);
@@ -134,7 +136,7 @@ export function VueloJuego() {
           <MandoQr mando={mando} />
         </Velo>
       )}
-      <BarraJuego musica={musica} />
+      <BarraJuego musica={musica} enPartida={fase === "juego"} alPausar={(v) => { pausa.current = v; }} />
     </GameStage>
   );
 }
