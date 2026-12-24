@@ -10,7 +10,7 @@
     "detect": "python3 tools/detect_faces.py public/demo/arbol_christmas.mp4 public/demo/detections.json",
     "positions": "python3 tools/assign_shots.py && tsx tools/build-positions.ts && python3 tools/refine_shape.py && python3 tools/fit_face_box.py && python3 tools/stabilize.py && python3 tools/snap_poly.py && python3 tools/fill_gaps.py && python3 tools/track_missing.py && python3 tools/extend_tracks.py && python3 tools/occlusion.py && python3 tools/hat_angle.py && python3 tools/cover.py && python3 tools/extra_parts.py && python3 tools/scene_light.py && python3 tools/end_flash.py && python3 tools/bake_video.py",
     "build:nautia": "node tools/nautia-build.mjs",
-    "test": "tsx --test lib/arcade/*.test.ts"
+    "test": "tsx --test lib/arcade/*.test.ts lib/juego/*.test.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",

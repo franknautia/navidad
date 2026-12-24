@@ -4,7 +4,7 @@ import { JUEGO, TIPOS, type Tipo } from "./config";
 export interface Cosa { id: number; tipo: Tipo; x: number; y: number; vy: number; tam: number; rot: number; vr: number }
 export interface Resumen { regalos: number; esferas: number; bastones: number; estrellas: number; carbones: number; petardos: number; carambanos: number }
 export interface Duende { x: number; dir: -1 | 0 | 1; puntos: number; congeladoHasta: number; protegidoHasta: number; resumen: Resumen }
-export interface Partida { t: number; cosas: Cosa[]; duendes: [Duende, Duende]; proxima: number; n: number; fin: boolean }
+export interface Partida { t: number; cosas: Cosa[]; duendes: [Duende, Duende]; proxima: number; n: number; fin: boolean; /** A quién le toca el próximo objeto disputado. */ turno: 0 | 1 }
 export interface Evento { jugador: 0 | 1; clase: "atrapa" | "golpe" | "congela"; tipo: Tipo; puntos: number }
 
 const CAMPO: Record<Tipo, keyof Resumen> = {
@@ -17,8 +17,9 @@ const duende = (x: number): Duende => ({
   resumen: { regalos: 0, esferas: 0, bastones: 0, estrellas: 0, carbones: 0, petardos: 0, carambanos: 0 },
 });
 
-export function nuevaPartida(): Partida {
-  return { t: 0, cosas: [], duendes: [duende(JUEGO.duende.inicio[0]), duende(JUEGO.duende.inicio[1])], proxima: 0.4, n: 0, fin: false };
+/** El primer objeto disputado se sortea; después se turnan. */
+export function nuevaPartida(rnd: () => number = Math.random): Partida {
+  return { turno: rnd() < 0.5 ? 0 : 1, t: 0, cosas: [], duendes: [duende(JUEGO.duende.inicio[0]), duende(JUEGO.duende.inicio[1])], proxima: 0.4, n: 0, fin: false };
 }
 
 export function sortear(rnd: () => number): Tipo {
@@ -72,11 +73,16 @@ export function paso(p: Partida, dt: number, rnd: () => number = Math.random): E
     c.rot += c.vr * dt;
     let quien: 0 | 1 | null = null;
     if (c.y >= z.arriba && c.y <= z.abajo) {
-      let mejor = z.medioAncho + c.tam * 0.25;
-      for (const i of [0, 1] as const) {
-        const dx = Math.abs(c.x - p.duendes[i].x);
-        if (dx < mejor) { mejor = dx; quien = i; }
-      }
+      const alcance = z.medioAncho + c.tam * 0.25;
+      const dx = [Math.abs(c.x - p.duendes[0].x), Math.abs(c.x - p.duendes[1].x)];
+      const llega = [dx[0] < alcance, dx[1] < alcance];
+      if (llega[0] && llega[1]) {
+        // Los dos lo alcanzan: es del más cercano. Si están casi igual de cerca (por ejemplo, pegados al mismo borde)
+        // se turnan: si no, uno de los dos se lo llevaría siempre.
+        if (Math.abs(dx[0] - dx[1]) <= z.disputa) { quien = p.turno; p.turno = quien === 0 ? 1 : 0; }
+        else quien = dx[0] < dx[1] ? 0 : 1;
+      } else if (llega[0]) quien = 0;
+      else if (llega[1]) quien = 1;
     }
     if (quien === null) {
       if (c.y < JUEGO.alto - 20) quedan.push(c);

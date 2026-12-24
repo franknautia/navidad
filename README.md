@@ -54,6 +54,8 @@ celulares se hablan por Supabase Realtime.
   de la sesión viaja en `?c=`: `/feliznavidad/jugar/?c=NAV-7K3M9` y `/feliznavidad/mando/?c=ARC-7K3M9`.
 - Publicar: subir el contenido de `nautia/sitio/` a `public_html/feliznavidad/` del hosting y dejar ahí
   `nautia-blanco.png` (logo) y `favicon.ico`, que ya están en el servidor y no se guardan en este repositorio.
+- Vista previa al compartir el enlace: `compartir.jpg` (1200 × 630), también en el servidor. Es `nautia/compartir/base.jpg`
+  con el logo encima: `convert base.jpg \( nautia-blanco.png -resize 230x \) -gravity north -geometry +0+28 -composite -quality 88 compartir.jpg`.
 - La música de Atrapa en esta versión es propia (`public/arcade/musica-atrapa.m4a`, de `tools/musica_arcade.py`).
 
 ### Sesiones
