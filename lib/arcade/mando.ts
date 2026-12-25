@@ -3,6 +3,7 @@
  * Canal de tiempo real `mando:[codigo]` (Supabase Realtime, sin base de datos): la pantalla grande calcula
  * todo el juego; el celular solo manda qué botones están apretados y recibe un resumen para mostrarlo.
  */
+import type { RankingMando } from "./ranking";
 import { arreglaCodigoDe, nuevoCodigoDe, patronDe } from "../codigo";
 
 export type JuegoArcade = "vuelo" | "reno";
@@ -20,6 +21,8 @@ export interface EstadoMando {
   puntos: number;
   /** Dato corto del juego: «3 vidas» o «45 s». */
   dato: string;
+  /** Ranking al terminar (versión Nautia): si toca pedir el nombre, el celular lo muestra. */
+  ranking?: RankingMando;
 }
 
 export const canalMando = (codigo: string) => `mando:${codigo}`;

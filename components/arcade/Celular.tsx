@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { POPPINS } from "@/components/navidad/Stage";
 import { useVista } from "@/lib/arcade/useCelular";
 import { MARCA } from "@/lib/marca";
+import type { Ranking } from "@/lib/arcade/useRanking";
+import { PasoNombre, TablaRanking } from "./Ranking";
 
 /* Piezas para jugar en el propio celular, sin pantalla grande ni QR. */
 
@@ -39,24 +41,33 @@ export function PortadaCelular({ titulo, texto, pasos, boton, color, sombra, alE
   );
 }
 
-/** Resultado en el celular. Va dentro del escenario, en la misma posición en que se estaba jugando. */
-export function FinCelular({ sobre, puntos, datos, color, sombra, alEmpezar }: { sobre: string; puntos: number; datos: { nombre: string; valor: string; etiqueta: string; oro?: boolean }[]; color: string; sombra: string; alEmpezar: () => void }) {
+/** Resultado en el celular, en letra normal y derecho, para poder escribir el nombre con el teclado. */
+export function FinCelular({ sobre, puntos, datos, color, sombra, rk, alEmpezar }: { sobre: string; puntos: number; datos: { nombre: string; valor: string; etiqueta: string }[]; color: string; sombra: string; rk: Ranking; alEmpezar: () => void }) {
+  const { vertical } = useVista();
+  const [listo, setListo] = useState(false); // un momento sin aceptar toques: quien venía jugando no aprieta nada sin querer
+  useEffect(() => { const t = setTimeout(() => setListo(true), 600); return () => clearTimeout(t); }, []);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (rk.paso === "listo") caja.current?.parentElement?.scrollTo({ top: 0 }); }, [rk.paso]);
+  const pide = rk.paso === "pide" || rk.paso === "guardando";
   return (
-    <div data-fase="fin" data-celular style={{ width: 1180, boxSizing: "border-box", padding: "38px 48px 46px", borderRadius: 48, background: "#0D2160", border: "5px solid #F5D27A", textAlign: "center" }}>
-      <p style={{ margin: 0, fontSize: 36, fontWeight: 700, letterSpacing: "0.08em", color: "#F5D27A" }}>{sobre}</p>
-      <p style={{ margin: "6px 0 0", fontFamily: POPPINS, lineHeight: 1.05, fontWeight: 800 }}><span data-dato="puntos" style={{ fontSize: 150 }}>{puntos}</span> <span style={{ fontSize: 44, color: "#DCE6FC" }}>puntos</span></p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 20, marginTop: 22 }}>
-        {datos.map((d) => (
-          <div key={d.nombre} style={{ padding: "18px 10px", borderRadius: 28, background: "#123086" }}>
-            <p data-dato={d.nombre} style={{ margin: 0, fontFamily: POPPINS, fontSize: 58, lineHeight: 1.1, fontWeight: 800, color: d.oro ? "#F5D27A" : "#FFFFFF" }}>{d.valor}</p>
-            <p style={{ margin: 0, fontSize: 34, color: "#B3C8F8" }}>{d.etiqueta}</p>
-          </div>
-        ))}
+    <div ref={caja} data-fase="fin" data-celular style={{ pointerEvents: listo ? "auto" : "none", boxSizing: "border-box", width: "100%", maxWidth: vertical ? 480 : 760, margin: vertical ? "0 auto" : "auto", padding: vertical ? "14px 18px 24px" : "12px 18px", color: "#FFFFFF", fontFamily: FUENTE, textAlign: "center", ...(vertical ? {} : { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18, borderRadius: 24, border: "2px solid #F5D27A", background: "#0D2160" }) }}>
+      <div>
+        <p style={{ margin: 0, fontSize: 14, fontWeight: 700, letterSpacing: "0.08em", color: "#F5D27A" }}>{sobre}</p>
+        <p style={{ margin: "2px 0 0", fontFamily: POPPINS, lineHeight: 1.05, fontWeight: 800 }}><span data-dato="puntos" style={{ fontSize: 50 }}>{puntos}</span> <span style={{ fontSize: 18, color: "#DCE6FC" }}>puntos</span></p>
+        <p style={{ margin: "4px 0 0", fontSize: 16, color: "#DCE6FC" }}>{datos.map((d, i) => <span key={d.nombre}>{i > 0 && " · "}<b data-dato={d.nombre}>{d.valor}</b> {d.etiqueta}</span>)}</p>
+        <PasoNombre rk={rk} grande={false} />
+        {!pide && <button type="button" className="ar-btn" data-empezar onClick={alEmpezar} style={{ marginTop: 14, width: "100%", minHeight: 56, border: 0, borderRadius: 999, background: color, color: "#FFFFFF", fontFamily: POPPINS, fontSize: 20, fontWeight: 800, boxShadow: `0 6px 0 ${sombra}` }}>Jugar otra vez</button>}
+        {!vertical && <VolverCelular />}
       </div>
-      <button type="button" className="ar-btn" data-empezar onClick={alEmpezar} style={{ marginTop: 34, minWidth: 560, minHeight: 124, border: 0, borderRadius: 999, background: color, color: "#FFFFFF", fontFamily: POPPINS, fontSize: 50, fontWeight: 800, boxShadow: `0 12px 0 ${sombra}` }}>Jugar otra vez</button>
+      {rk.paso !== "falla" && <section style={{ marginTop: vertical ? 22 : 0, textAlign: "left" }}>
+        <h2 style={{ margin: "0 0 8px", fontFamily: POPPINS, fontSize: 18, lineHeight: 1.1, fontWeight: 800 }}>Ranking de hoy</h2>
+        <TablaRanking top={rk.top} puesto={rk.puesto} alto={vertical ? 34 : 28} letra={16} carga={rk.paso === "cargando"} />
+      </section>}
+      {vertical && <VolverCelular />}
     </div>
   );
 }
+const VolverCelular = () => <p style={{ margin: "8px 0 0", fontSize: 15 }}><Link href={MARCA.rutas.juegos} data-volver style={{ display: "inline-block", padding: "10px 14px", color: "#B3C8F8" }}>Volver a los juegos</Link></p>;
 
 /** Capa que recoge los dedos en toda la pantalla y los entrega en medidas del escenario, también cuando va girado. */
 export function CapaGestos({ baja, mueve, sube, pista }: { baja: (id: number, x: number, y: number) => void; mueve: (id: number, x: number, y: number) => void; sube: (id: number, cancelado: boolean) => void; pista: string }) {

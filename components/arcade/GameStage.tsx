@@ -77,8 +77,8 @@ export function Velo({ fuerte, children }: { fuerte?: boolean; children: React.R
   return <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: `rgba(8,21,64,${fuerte ? 0.62 : 0.52})` }}>{children}</div>;
 }
 
-export function Tarjeta({ ancho, children, ...rest }: { ancho: number; children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
-  return <div {...rest} style={{ width: ancho, boxSizing: "border-box", padding: "44px 52px", borderRadius: 32, background: "#0D2160", border: "3px solid #F5D27A", boxShadow: "0 30px 80px rgba(0,0,0,0.45)", textAlign: "center" }}>{children}</div>;
+export function Tarjeta({ ancho, children, style, ...rest }: { ancho: number; children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  return <div {...rest} style={{ width: ancho, boxSizing: "border-box", padding: "44px 52px", borderRadius: 32, background: "#0D2160", border: "3px solid #F5D27A", boxShadow: "0 30px 80px rgba(0,0,0,0.45)", textAlign: "center", ...style }}>{children}</div>;
 }
 
 export const Sobre = ({ children }: { children: React.ReactNode }) => <p style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: "0.14em", color: "#F5D27A" }}>{children}</p>;

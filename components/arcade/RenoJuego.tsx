@@ -11,7 +11,9 @@ import { useKeys } from "@/lib/arcade/useKeys";
 import { guardarRecord } from "@/lib/arcade/record";
 import { useMando } from "@/lib/arcade/useMando";
 import { MandoQr, MandoAviso, BarraJuego, useMusicaArcade } from "./Extras";
-import { useCelular, pantallaCompleta } from "@/lib/arcade/useCelular";
+import { useRanking } from "@/lib/arcade/useRanking";
+import { ColumnaRanking, PasoNombre } from "./Ranking";
+import { useCelular, pantallaCompleta, dejarPantallaCompleta } from "@/lib/arcade/useCelular";
 import { PortadaCelular, FinCelular, CapaGestos } from "./Celular";
 import { gestoReno } from "@/lib/arcade/gestos";
 import { MARCA, archivo } from "@/lib/marca";
@@ -33,28 +35,32 @@ export function RenoJuego() {
   const celular = useCelular();         // el juego está abierto en el propio celular: se maneja tocando
   const [gesto] = useState(gestoReno);
 
+  const rk = useRanking("reno");
+  const { cerrar: cerrarRanking, ocupado } = rk;
+
   const empezar = useCallback(() => {
     if (faseRef.current === "juego") return;
+    cerrarRanking();
     if (celular) pantallaCompleta();
     gesto.limpia();
     g.current = nuevoReno(true);
     salto.current = false; agachaTactil.current = false;
     setFase("juego");
-  }, [celular, gesto]);
+  }, [celular, gesto, cerrarRanking]);
 
   const teclas = useKeys((t) => {
     if (pausa.current) return;
     if (faseRef.current === "juego") { if (t === "arriba" || t === "espacio") salto.current = true; }
-    else if (t === "enter" || t === "espacio") empezar();
+    else if ((t === "enter" || t === "espacio") && !ocupado()) empezar();
   }, () => faseRef.current === "juego" && !pausa.current);
 
   const mando = useMando("reno", (k) => {
-    if (k === "empezar") empezar();
+    if (k === "empezar") { if (!ocupado()) empezar(); }
     else if (k === "saltar" && faseRef.current === "juego") salto.current = true;
   }, () => {
     const j = g.current, f = faseRef.current;
-    return { fase: f, puntos: f === "intro" ? 0 : j.final?.puntos ?? puntosReno(j), dato: f === "juego" ? (j.vidas === 1 ? "1 vida" : `${j.vidas} vidas`) : "" };
-  }, celular === false);
+    return { fase: f, puntos: f === "intro" ? 0 : j.final?.puntos ?? puntosReno(j), dato: f === "juego" ? (j.vidas === 1 ? "1 vida" : `${j.vidas} vidas`) : "", ranking: f === "fin" ? rk.resumen() : undefined };
+  }, celular === false, (n) => { if (n === null) rk.omitir(); else rk.guardar(n); });
   const musica = useMusicaArcade(archivo("/arcade/musica-reno.m4a"), fase === "juego", !!celular);
 
   const cuadro = (c: Ctx, dt: number, ahora: number) => {
@@ -68,18 +74,26 @@ export function RenoJuego() {
     const j = g.current;
     if (faseRef.current === "juego" && j.final) {
       setFin({ ...j.final, record: guardarRecord("reno", j.final.puntos) });
+      rk.abrir({ puntos: j.final.puntos, a: j.final.metros, b: j.final.bastones, segundos: Math.ceil(j.t) + 1 });
+      if (celular) dejarPantallaCompleta(); // para escribir el nombre con el teclado derecho
       setFase("fin");
     }
     dibujarReno(c, j, copos, ahora);
   };
 
-  useVolverSolo(fase === "fin", ARCADE.volverIntro, () => setFase("intro"));
+  const pide = rk.paso === "pide" || rk.paso === "guardando";
+  useVolverSolo(fase === "fin", ARCADE.volverIntro * (pide ? 2 : 1), () => { cerrarRanking(); setFase("intro"); });
 
   const portada = celular && fase === "intro" ? (
     <PortadaCelular
       titulo="Reno saltarín" texto={`Esquiva todo y junta bastones. Tienes ${ARCADE.renoVidas === 1 ? "1 vida" : `${ARCADE.renoVidas} vidas`}.`}
       pasos={[{ icono: "toca", titulo: "Toca para saltar", texto: "Toca otra vez en el aire: doble salto." }, { icono: "baja", titulo: "Desliza hacia abajo", texto: "Para agacharte." }]}
       boton="¡A correr!" color="#2A7048" sombra="#174A2D" alEmpezar={empezar}
+    />
+  ) : celular && fase === "fin" ? (
+    <FinCelular
+      sobre="¡EL RENO NECESITA DESCANSAR!" puntos={fin.puntos} color="#2A7048" sombra="#174A2D" rk={rk} alEmpezar={empezar}
+      datos={[{ nombre: "metros", valor: `${fin.metros} m`, etiqueta: "recorridos" }, { nombre: "bastones", valor: String(fin.bastones), etiqueta: "bastones" }]}
     />
   ) : null;
 
@@ -130,28 +144,23 @@ export function RenoJuego() {
         </div>
       )}
 
-      {fase === "fin" && celular && (
-        <Velo fuerte>
-          <FinCelular
-            sobre="¡EL RENO NECESITA DESCANSAR!" puntos={fin.puntos} color="#2A7048" sombra="#174A2D" alEmpezar={empezar}
-            datos={[{ nombre: "metros", valor: `${fin.metros} m`, etiqueta: "recorridos" }, { nombre: "bastones", valor: String(fin.bastones), etiqueta: "bastones" }, { nombre: "record", valor: String(fin.record), etiqueta: "récord de hoy", oro: true }]}
-          />
-        </Velo>
-      )}
-
       {fase === "fin" && !celular && (
         <Velo fuerte>
-          <Tarjeta ancho={760} data-fase="fin">
+          <Tarjeta ancho={rk.activo ? 1130 : 760} data-fase="fin" style={rk.activo ? { marginRight: 352, padding: "36px 40px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) 440px", gap: 40, alignItems: "center" } : undefined}>
+            <div>
             <Sobre>¡EL RENO NECESITA DESCANSAR!</Sobre>
-            <p data-dato="puntos" style={{ margin: "10px 0 0", fontFamily: POPPINS, fontSize: 112, lineHeight: 1, fontWeight: 800 }}>{fin.puntos}</p>
+            <p data-dato="puntos" style={{ margin: "10px 0 0", fontFamily: POPPINS, fontSize: rk.activo ? 92 : 112, lineHeight: 1, fontWeight: 800 }}>{fin.puntos}</p>
             <p style={{ margin: "4px 0 0", fontSize: 22, color: "#DCE6FC" }}>puntos</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 14, marginTop: 28 }}>
               <Dato nombre="metros" valor={`${fin.metros} m`} etiqueta="recorridos" />
               <Dato nombre="bastones" valor={String(fin.bastones)} etiqueta="bastones" />
-              <Dato nombre="record" valor={String(fin.record)} etiqueta="récord de hoy" oro />
+              <Dato nombre="record" valor={String(fin.record)} etiqueta={rk.activo ? "récord de este equipo" : "récord de hoy"} oro />
             </div>
-            <BotonGrande color="#2A7048" sombra="#174A2D" onClick={empezar} data-empezar aria-label="Jugar otra vez">Jugar otra vez</BotonGrande>
-            <VolverJuegos />
+            {rk.activo && <PasoNombre rk={rk} grande conectado={mando.conectado} />}
+            {!pide && <BotonGrande color="#2A7048" sombra="#174A2D" onClick={empezar} data-empezar aria-label="Jugar otra vez">Jugar otra vez</BotonGrande>}
+            {!pide && <VolverJuegos />}
+            </div>
+            {rk.activo && <ColumnaRanking rk={rk} />}
           </Tarjeta>
           <MandoQr mando={mando} />
         </Velo>

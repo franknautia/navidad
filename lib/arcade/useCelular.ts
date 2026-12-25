@@ -25,10 +25,13 @@ export function useVistaCelular(activo: boolean, portada: boolean): Vista {
   const [t, setT] = useState({ w: 0, h: 0 });
   useEffect(() => {
     if (!activo) return;
-    const f = () => setT({ w: window.innerWidth, h: window.innerHeight });
+    // al abrir el teclado algunos navegadores achican la ventana: eso no es girar el celular
+    const f = () => setT((v) => (document.activeElement instanceof HTMLInputElement && v.w === window.innerWidth ? v : { w: window.innerWidth, h: window.innerHeight }));
+    const cierra = () => setTimeout(f, 350);
     f();
     window.addEventListener("resize", f);
-    return () => window.removeEventListener("resize", f);
+    document.addEventListener("focusout", cierra);
+    return () => { window.removeEventListener("resize", f); document.removeEventListener("focusout", cierra); };
   }, [activo]);
   const vertical = t.h > t.w, girada = vertical && !portada;
   const largo = Math.max(t.w, t.h), corto = Math.min(t.w, t.h);

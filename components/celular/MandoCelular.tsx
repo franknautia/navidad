@@ -5,8 +5,11 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Snow } from "@/components/Decor";
 import { PineGarland } from "@/components/navidad/Decor2";
 import { POPPINS } from "@/components/navidad/Stage";
+import { MARCA } from "@/lib/marca";
+import { FormNombre } from "@/components/arcade/Ranking";
 import { CODIGO_MANDO, MANDO, arreglaCodigoMando, canalMando, sinBotones, type Botones, type EstadoMando, type Pulso } from "@/lib/arcade/mando";
 
+/* El ranking con nombre solo existe en la versión Nautia; en USIL `est.ranking` nunca llega. */
 const NOMBRE = { vuelo: "Vuelo de Papá Noel", reno: "Reno saltarín" } as const;
 
 function miId() {
@@ -114,7 +117,7 @@ export function MandoCelular({ codigoInicial }: { codigoInicial: string }) {
         </div>
         <p style={{ margin: "18px 0 0", fontWeight: 700, color: "#0D2160", fontSize: 15 }}>Cómo funciona</p>
         <p style={{ margin: "6px 0 0", fontSize: 15, lineHeight: 1.45, color: "#4D5468" }}>El juego se ve en la pantalla grande. Aquí aparecen los botones para jugar: mira la pantalla y usa el celular como control.</p>
-        <p style={{ margin: "10px 0 0", fontSize: 14, lineHeight: 1.4, color: "#4D5468" }}>Juega una persona a la vez. No se pide tu nombre ni se guarda nada.</p>
+        <p style={{ margin: "10px 0 0", fontSize: 14, lineHeight: 1.4, color: "#4D5468" }}>Juega una persona a la vez. {MARCA.nautia ? "Si entras al ranking del día, puedes dejar tu nombre o un apodo." : "No se pide tu nombre ni se guarda nada."}</p>
       </div>
     </Marco>
   );
@@ -146,6 +149,8 @@ function Control({ est, enviar, dejar }: { est: EstadoMando; enviar: (e: string,
   const [b, setB] = useState<Botones>(sinBotones());
   const jugando = est.fase === "juego";
   const reno = est.juego === "reno";
+  const rk = est.fase === "fin" ? est.ranking : undefined;
+  const pide = rk?.paso === "pide" || rk?.paso === "guardando";
 
   const cambia = useCallback((dir: keyof Botones, abajo: boolean) => setB((v) => (v[dir] === abajo ? v : { ...v, [dir]: abajo })), []);
   const pulso = useCallback((k: Pulso) => { enviar("pulse", { k }); try { navigator.vibrate?.(15); } catch {} }, [enviar]);
@@ -166,7 +171,7 @@ function Control({ est, enviar, dejar }: { est: EstadoMando; enviar: (e: string,
       if (e.repeat) return;
       const d = TECLAS[e.key];
       if (d) { e.preventDefault(); if (reno && d === "arriba") pulso("saltar"); else cambia(d, true); }
-      else if (e.key === " " || e.key === "Enter") { e.preventDefault(); pulso(jugando ? (reno ? "saltar" : "soltar") : "empezar"); }
+      else if (!pide && (e.key === " " || e.key === "Enter")) { e.preventDefault(); pulso(jugando ? (reno ? "saltar" : "soltar") : "empezar"); }
     };
     const ku = (e: KeyboardEvent) => { const d = TECLAS[e.key]; if (d) cambia(d, false); };
     window.addEventListener("keydown", kd);
@@ -174,7 +179,7 @@ function Control({ est, enviar, dejar }: { est: EstadoMando; enviar: (e: string,
     window.addEventListener("blur", suelta);
     document.addEventListener("visibilitychange", oculta);
     return () => { window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku); window.removeEventListener("blur", suelta); document.removeEventListener("visibilitychange", oculta); };
-  }, [cambia, pulso, jugando, reno]);
+  }, [cambia, pulso, jugando, reno, pide]);
 
   const mantener = (dir: keyof Botones) => ({
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} cambia(dir, true); },
@@ -204,10 +209,12 @@ function Control({ est, enviar, dejar }: { est: EstadoMando; enviar: (e: string,
           <p data-puntos style={{ margin: 0, fontFamily: POPPINS, fontSize: 60, lineHeight: 1, fontWeight: 800 }}>{est.puntos}</p>
         </div>
 
-        {!jugando ? (
+        {pide && rk ? (
+          <div style={{ flex: 1, marginTop: 10 }}><FormNombre paso={rk.paso} error={rk.error} recuerda guardar={(nombre) => enviar("name", { nombre })} omitir={() => enviar("name")} /></div>
+        ) : !jugando ? (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 14, marginTop: 16 }}>
             <p style={{ margin: 0, textAlign: "center", fontSize: 17, lineHeight: 1.4, color: "#DCE6FC" }}>
-              {est.fase === "fin" ? "¡Buen juego! Mira tu resultado en la pantalla grande." : reno ? "Salta los obstáculos, agáchate ante los adornos y junta bastones." : "Vuela sobre los techos y suelta cada regalo en su chimenea."}
+              {rk?.aviso ? rk.aviso : est.fase === "fin" ? "¡Buen juego! Mira tu resultado en la pantalla grande." : reno ? "Salta los obstáculos, agáchate ante los adornos y junta bastones." : "Vuela sobre los techos y suelta cada regalo en su chimenea."}
             </p>
             <button type="button" className="nv-pad" data-empezar style={{ ...pad(false, true), minHeight: 150, fontSize: 30 }} {...tocar("empezar")}>{est.fase === "fin" ? "Jugar otra vez" : reno ? "¡A correr!" : "¡A volar!"}</button>
           </div>

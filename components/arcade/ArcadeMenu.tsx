@@ -5,6 +5,8 @@ import { Elf } from "@/components/navidad/Elf";
 import { MARCA, paginaCelular } from "@/lib/marca";
 import { VISTA } from "@/lib/arcade/config";
 import { useCelular } from "@/lib/arcade/useCelular";
+import { useTopHoy } from "@/lib/arcade/useRanking";
+import { TablaRanking } from "./Ranking";
 import { useEffect, useRef } from "react";
 import { Pueblo } from "@/components/navidad/Decor2";
 import { Obj } from "@/components/navidad/Obj";
@@ -78,6 +80,13 @@ function Paisaje({ scale }: { scale: number }) {
   return <canvas ref={cv} width={STAGE_W} height={STAGE_H} aria-hidden="true" style={{ position: "absolute", inset: 0, width: STAGE_W, height: STAGE_H }} />;
 }
 
+/** Los 3 primeros de hoy. En el celular no aparece mientras nadie haya jugado. */
+function Podio({ juego, celular }: { juego: "vuelo" | "reno"; celular?: boolean }) {
+  const top = useTopHoy(juego);
+  if (celular) return top.length ? <div data-podio={juego} style={{ marginTop: 12 }}><p style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 700, color: "#F5D27A" }}>Ranking de hoy</p><TablaRanking top={top} filas={top.length} alto={28} letra={15} /></div> : null;
+  return <div data-podio={juego} style={{ padding: 8, borderRadius: 18, background: "#0D2160" }}><TablaRanking top={top} filas={3} alto={26} letra={17} /></div>;
+}
+
 const TARJETA: React.CSSProperties = { display: "block", textDecoration: "none", color: "#FFFFFF", borderRadius: 32, overflow: "hidden", background: "#0D2160", boxShadow: "0 18px 44px rgba(0,0,0,0.38)" };
 
 function Pie({ sobre, color, titulo, texto, boton }: { sobre: string; color: string; titulo: string; texto: string; boton: string }) {
@@ -86,7 +95,7 @@ function Pie({ sobre, color, titulo, texto, boton }: { sobre: string; color: str
     <div style={{ padding: chico ? "18px 26px 24px" : "20px 34px 26px" }}>
       <p style={{ margin: 0, fontSize: 16, fontWeight: 700, letterSpacing: "0.12em", color }}>{sobre}</p>
       <h2 style={{ margin: "6px 0 0", fontFamily: POPPINS, fontSize: chico ? 31 : 38, lineHeight: 1.15, fontWeight: 800 }}>{titulo}</h2>
-      <p style={{ margin: "8px 0 0", fontSize: chico ? 18 : 20, lineHeight: 1.35, minHeight: chico ? 73 : undefined, color: "#DCE6FC" }}>{texto}</p>
+      <p style={{ margin: "8px 0 0", fontSize: chico ? 18 : 20, lineHeight: 1.35, minHeight: chico ? 49 : undefined, color: "#DCE6FC" }}>{texto}</p>
       <span style={{ display: "inline-flex", alignItems: "center", marginTop: 16, minHeight: 54, padding: "0 30px", borderRadius: 999, background: boton, fontFamily: POPPINS, fontSize: 22, fontWeight: 800 }}>Jugar</span>
     </div>
   );
@@ -113,6 +122,7 @@ function MenuCelular() {
               <div style={{ padding: "14px 18px 18px" }}>
                 <h2 style={{ margin: 0, fontFamily: POPPINS, fontSize: 23, lineHeight: 1.15, fontWeight: 800 }}>{j.titulo}</h2>
                 <p style={{ margin: "4px 0 0", fontSize: 16, lineHeight: 1.35, color: "#DCE6FC" }}>{j.texto}</p>
+                <Podio juego={j.id} celular />
                 <span style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 12, minHeight: 50, borderRadius: 999, background: j.boton, fontFamily: POPPINS, fontSize: 19, fontWeight: 800 }}>Jugar aquí</span>
               </div>
             </Link>
@@ -172,6 +182,13 @@ export function ArcadeMenu() {
           </Link>
         </div>
 
+        {MARCA.nautia && (
+          <div style={{ position: "absolute", left: 64, right: 64, bottom: 12, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 34, alignItems: "center" }}>
+            <p style={{ margin: 0, padding: "14px 20px", borderRadius: 18, background: "#0D2160", fontSize: 18, lineHeight: 1.3, textAlign: "right" }}><b style={{ display: "block", fontFamily: POPPINS, fontSize: 25, fontWeight: 800, color: "#F5D27A" }}>Ranking de hoy</b>Supera a los tres primeros.</p>
+            <Podio juego="vuelo" />
+            <Podio juego="reno" />
+          </div>
+        )}
         {!MARCA.nautia && (
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 28, display: "flex", justifyContent: "center" }}>
           <Link href="/pantalla" className="ar-btn" data-volver-inicio aria-label="Volver al inicio" style={{ display: "inline-flex", alignItems: "center", gap: 10, minHeight: 56, padding: "0 30px", borderRadius: 999, background: "#0D2160", color: "#FFFFFF", border: "3px solid #E2BC6F", textDecoration: "none", fontFamily: POPPINS, fontSize: 22, fontWeight: 700 }}>

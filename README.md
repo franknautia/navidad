@@ -65,6 +65,15 @@ ni sesión: se manejan tocando (`lib/arcade/gestos.ts`), llenan la pantalla y se
 piden pantalla completa y horizontal; en iPhone, que no lo permite, el juego se dibuja girado. En laptops, tabletas y
 pantallas grandes no cambia nada: sigue el QR con una sesión por pantalla.
 
+### Ranking del día
+
+Al terminar el vuelo o el reno, si el puntaje entra entre los 10 mejores de hoy (día de Lima) se pide un nombre o apodo de
+hasta 12 letras: en el propio celular, en el celular que hace de control o con el teclado. Reglas en `lib/arcade/ranking.ts`,
+llamadas en `lib/arcade/useRanking.ts`. Los datos viven en `private.arcade_ranking` (nombre, puntaje y fecha), a la que el
+navegador solo llega con las funciones `arcade_ranking` y `arcade_guardar`
+(`supabase/migrations/20261225_ranking_arcade.sql`), que filtran groserías y puntajes imposibles. El puntaje se calcula en el
+navegador, así que no es a prueba de trampas. Los rankings de más de 30 días se borran solos.
+
 ### Sesiones
 
 Cada pantalla que abre un juego crea su propia sesión con un código de 5 letras y números (`lib/codigo.ts`, más de

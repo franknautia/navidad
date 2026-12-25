@@ -4,7 +4,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { direccionCelular, enlaceCelular } from "@/lib/site";
 import { CODIGO_MANDO, MANDO, canalMando, esPulso, limpiaBotones, nuevoCodigoMando, ocupar, sinBotones, vigente, type Botones, type EstadoMando, type JuegoArcade, type Pulso, type Puesto } from "./mando";
 
-type Resumen = Pick<EstadoMando, "fase" | "puntos" | "dato">;
+type Resumen = Pick<EstadoMando, "fase" | "puntos" | "dato" | "ranking">;
 
 function codigoDeLaPantalla() {
   try {
@@ -22,14 +22,15 @@ function codigoDeLaPantalla() {
  * Lado de la pantalla grande: abre la sala del control, reparte el puesto (un celular a la vez)
  * y deja en `botones` lo que ese celular tiene apretado. Las pulsaciones sueltas llegan por `alPulso`.
  * Con `activo` en falso no abre sala ni código (el juego ya está abierto en un celular).
+ * `alNombre` recibe el nombre para el ranking escrito en el celular (null = omitir).
  * El código se conserva al pasar de un juego al otro, así el mismo celular sigue conectado.
  */
-export function useMando(juego: JuegoArcade, alPulso: (k: Pulso) => void, resumen: () => Resumen, activo = true) {
+export function useMando(juego: JuegoArcade, alPulso: (k: Pulso) => void, resumen: () => Resumen, activo = true, alNombre?: (nombre: string | null) => void) {
   const [codigo, setCodigo] = useState("");
   const [conectado, setConectado] = useState(false);
   const botones = useRef<Botones>(sinBotones());
-  const cb = useRef({ alPulso, resumen });
-  cb.current = { alPulso, resumen };
+  const cb = useRef({ alPulso, resumen, alNombre });
+  cb.current = { alPulso, resumen, alNombre };
 
   useEffect(() => { setCodigo(activo ? codigoDeLaPantalla() : ""); }, [activo]);
 
@@ -58,6 +59,11 @@ export function useMando(juego: JuegoArcade, alPulso: (k: Pulso) => void, resume
       puesto!.visto = Date.now();
       cb.current.alPulso(m.payload.k);
     });
+    ch.on("broadcast", { event: "name" }, (m) => {
+      if (!suyo(m)) return;
+      puesto!.visto = Date.now();
+      cb.current.alNombre?.(typeof m.payload?.nombre === "string" ? m.payload.nombre.slice(0, 40) : null);
+    });
     ch.on("broadcast", { event: "leave" }, (m) => { if (suyo(m)) fijar(null); });
     ch.subscribe((st) => { if (st === "SUBSCRIBED") emitir(); });
 
@@ -66,7 +72,7 @@ export function useMando(juego: JuegoArcade, alPulso: (k: Pulso) => void, resume
       const ahora = Date.now();
       fijar(vigente(puesto, ahora));
       if (ahora - ultimaEntrada > MANDO.sueltaSolo) botones.current = sinBotones();
-      const e = estado(), firma = `${e.fase}|${e.puntos}|${e.dato}`;
+      const e = estado(), firma = `${e.fase}|${e.puntos}|${e.dato}|${JSON.stringify(e.ranking ?? "")}`;
       if (firma !== ultimo || ++n % 2 === 0) { ultimo = firma; emitir(); }
     }, 250);
 
