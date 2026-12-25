@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { idDelCelular, useUnaPestana } from "@/lib/useUnaPestana";
 import { Snow } from "@/components/Decor";
 import { PineGarland } from "@/components/navidad/Decor2";
 import { POPPINS } from "@/components/navidad/Stage";
@@ -12,15 +13,7 @@ import { CODIGO_MANDO, MANDO, arreglaCodigoMando, canalMando, sinBotones, type B
 /* El ranking con nombre solo existe en la versión Nautia; en USIL `est.ranking` nunca llega. */
 const NOMBRE = { vuelo: "Vuelo de Papá Noel", reno: "Reno saltarín" } as const;
 
-function miId() {
-  try {
-    let id = sessionStorage.getItem("ar-mando-id");
-    if (!id) { id = crypto.randomUUID(); sessionStorage.setItem("ar-mando-id", id); }
-    return id;
-  } catch {
-    return `m-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
-  }
-}
+const miId = () => idDelCelular("ar-mando-id", "m");
 
 /** Control de los juegos arcade desde el celular: se entra con el QR de la pantalla grande, sin clave. */
 export function MandoCelular({ codigoInicial }: { codigoInicial: string }) {
@@ -29,9 +22,13 @@ export function MandoCelular({ codigoInicial }: { codigoInicial: string }) {
   const [est, setEst] = useState<EstadoMando | null>(null);
   const [sinSala, setSinSala] = useState(false);
   const [fuera, setFuera] = useState(false);
+  const [cedio, setCedio] = useState(false);
   const id = useRef("");
   const canal = useRef<RealtimeChannel | null>(null);
   const valido = CODIGO_MANDO.test(codigo);
+
+  const ceder = useCallback(() => { setCedio(true); setFuera(true); }, []);
+  useUnaPestana("ar-mando-id", valido && !fuera, ceder);
 
   const enviar = useCallback((event: string, payload: Record<string, unknown> = {}) => {
     canal.current?.send({ type: "broadcast", event, payload: { id: id.current, ...payload } });
@@ -83,9 +80,9 @@ export function MandoCelular({ codigoInicial }: { codigoInicial: string }) {
     return (
       <Marco>
         <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "76px 24px 28px", color: "#FFFFFF" }}>
-          <h1 style={{ margin: 0, fontFamily: POPPINS, fontSize: 30, lineHeight: 1.15, fontWeight: 800 }}>¡Gracias por jugar!</h1>
-          <p style={{ margin: "8px 0 0", fontSize: 16, color: "#DCE6FC" }}>Dejaste el control. Si quieres jugar otra vez, entra de nuevo.</p>
-          <button onClick={() => setFuera(false)} style={{ ...BOTON, marginTop: 24, width: "100%", background: "#C93A3A", border: "2px solid #F5D27A" }}>Jugar otra vez</button>
+          <h1 style={{ margin: 0, fontFamily: POPPINS, fontSize: 30, lineHeight: 1.15, fontWeight: 800 }}>{cedio ? "Sigue en tu otra pestaña" : "¡Gracias por jugar!"}</h1>
+          <p style={{ margin: "8px 0 0", fontSize: 16, color: "#DCE6FC" }}>{cedio ? "Abriste el juego de nuevo en este celular. Usa la pestaña más reciente." : "Dejaste el control. Si quieres jugar otra vez, entra de nuevo."}</p>
+          <button onClick={() => { setCedio(false); setFuera(false); }} style={{ ...BOTON, marginTop: 24, width: "100%", background: "#C93A3A", border: "2px solid #F5D27A" }}>{cedio ? "Usar esta pestaña" : "Jugar otra vez"}</button>
         </div>
       </Marco>
     );

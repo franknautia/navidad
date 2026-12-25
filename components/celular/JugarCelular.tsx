@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { idDelCelular, useUnaPestana } from "@/lib/useUnaPestana";
 import { Snow } from "@/components/Decor";
 import { PineGarland } from "@/components/navidad/Decor2";
 import { Elf } from "@/components/navidad/Elf";
@@ -12,15 +13,7 @@ import { textoResumen } from "@/lib/juego/motor";
 import { CODIGO, arreglaCodigo, canalDe, limpiaNombre, type Aviso, type Estado } from "@/lib/juego/protocolo";
 
 const reloj = (s: number) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, "0")}`;
-function miId() {
-  try {
-    let id = sessionStorage.getItem("nv-jugador");
-    if (!id) { id = crypto.randomUUID(); sessionStorage.setItem("nv-jugador", id); }
-    return id;
-  } catch {
-    return `j-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
-  }
-}
+const miId = () => idDelCelular("nv-jugador", "j");
 
 /** Celular de «Atrapa la Navidad»: se entra con el QR de la pantalla (o escribiendo el código de la sesión). */
 export function JugarCelular({ codigoInicial }: { codigoInicial: string }) {
@@ -30,6 +23,7 @@ export function JugarCelular({ codigoInicial }: { codigoInicial: string }) {
   const [est, setEst] = useState<Estado | null>(null);
   const [sinSala, setSinSala] = useState(false);
   const [fuera, setFuera] = useState(false);
+  const [cedio, setCedio] = useState(false);
   const [aviso, setAviso] = useState<(Aviso & { k: number }) | null>(null);
   const [pidio, setPidio] = useState(false);
   const id = useRef("");
@@ -40,6 +34,9 @@ export function JugarCelular({ codigoInicial }: { codigoInicial: string }) {
     id.current = miId();
     try { setNombre(localStorage.getItem("nv-nombre") ?? ""); } catch {}
   }, []);
+
+  const ceder = useCallback(() => { setCedio(true); setFuera(true); }, []);
+  useUnaPestana("nv-jugador", valido && !fuera, ceder);
 
   const enviar = useCallback((event: string, payload: Record<string, unknown> = {}) => {
     canal.current?.send({ type: "broadcast", event, payload: { id: id.current, ...payload } });
@@ -93,9 +90,9 @@ export function JugarCelular({ codigoInicial }: { codigoInicial: string }) {
       <Marco>
         <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "76px 24px 28px", color: "#FFFFFF" }}>
           <Elf size={150} move="balanceo" bpm={90} />
-          <h1 style={{ margin: "12px 0 0", fontFamily: POPPINS, fontSize: 30, lineHeight: 1.15, fontWeight: 800 }}>¡Gracias por jugar!</h1>
-          <p style={{ margin: "8px 0 0", fontSize: 16, color: "#DCE6FC" }}>Dejaste tu puesto. Si quieres jugar otra vez, entra de nuevo.</p>
-          <button onClick={() => setFuera(false)} style={{ ...BOTON, marginTop: 24, width: "100%", background: "#C93A3A", border: "2px solid #F5D27A" }}>Jugar otra vez</button>
+          <h1 style={{ margin: "12px 0 0", fontFamily: POPPINS, fontSize: 30, lineHeight: 1.15, fontWeight: 800 }}>{cedio ? "Sigue en tu otra pestaña" : "¡Gracias por jugar!"}</h1>
+          <p style={{ margin: "8px 0 0", fontSize: 16, color: "#DCE6FC" }}>{cedio ? "Abriste el juego de nuevo en este celular. Usa la pestaña más reciente." : "Dejaste tu puesto. Si quieres jugar otra vez, entra de nuevo."}</p>
+          <button onClick={() => { setCedio(false); setFuera(false); }} style={{ ...BOTON, marginTop: 24, width: "100%", background: "#C93A3A", border: "2px solid #F5D27A" }}>{cedio ? "Usar esta pestaña" : "Jugar otra vez"}</button>
         </div>
       </Marco>
     );
