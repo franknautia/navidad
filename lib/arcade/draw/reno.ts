@@ -3,9 +3,12 @@ import { VISTA } from "../config";
 import { MARCA } from "@/lib/marca";
 import { conMarcador, pildora, cuentaAtras, textosFlotantes, dibujarNieve, cuervo, sacudida, estrellas, luna, montanas, aldea, bosque, regalo, destello, renoPersonaje, rr, type Ctx, type Copo } from "./comun";
 
-const CIELOS = [["#081540", "#1D50DB"], ["#0B1E3F", "#2A7048"], ["#1E0F3D", "#7A4FC9"]];
+/** Cielo por nivel. En la versión verde tira a azul, para separarse de los cerros y los pinos. */
+const CIELOS = MARCA.nautia
+  ? [["#03252C", "#107580"], ["#051C36", "#1C6090"], ["#1E0F3D", "#7A4FC9"]]
+  : [["#081540", "#1D50DB"], ["#0B1E3F", "#2A7048"], ["#1E0F3D", "#7A4FC9"]];
 /** Pinos: lejos y cerca. En la versión verde van oscuros y con la nieve apagada, para que el reno resalte. */
-const PINOS = MARCA.nautia ? { lejos: "#06473A", cerca: "#053A2F", nieve: "#5E9A8A" } : { lejos: "#143F27", cerca: "#1E5A38", nieve: "#FFFFFF" };
+const PINOS = MARCA.nautia ? { lejos: "#04382E", cerca: "#02251D", nieve: "#437D6F" } : { lejos: "#143F27", cerca: "#1E5A38", nieve: "#FFFFFF" };
 const AURORA = ["#7CF0B0", "#5FD6E8", "#9FE0B8"];
 
 export function dibujarReno(c: Ctx, g: Reno, nieve: Copo[], ahora: number) {
@@ -30,6 +33,7 @@ export function dibujarReno(c: Ctx, g: Reno, nieve: Copo[], ahora: number) {
   c.globalAlpha = 1;
   luna(c, VISTA.ancho - 300, 180 * VISTA.marcador, 62);
   montanas(c, D * 0.05, 640, 250, "#203C8F");
+  c.fillStyle = "#203C8F"; c.fillRect(-20, 639, VISTA.ancho + 40, 70); // pie de los cerros: que no asome el cielo
   capa(c, D * 0.12, 640, 46, 260, "#2B4FB0");
   aldea(c, D * 0.2, 672, ahora, "#081540");
   capa(c, D * 0.3, 706, 30, 190, "#1A3FA8");
