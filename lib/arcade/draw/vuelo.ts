@@ -3,11 +3,14 @@ import { VISTA } from "../config";
 import { F, rr, conMarcador, pildora, cuentaAtras, textosFlotantes, dibujarNieve, cuervo, sacudida, estrellas, luna, montanas, pino, regalo, destello, renoPersonaje, azar, type Ctx, type Copo } from "./comun";
 import { MARCA } from "@/lib/marca";
 
+/** Cielo. En la versión verde es azul noche, para separarse de los cerros y las casas. */
+const CIELO = MARCA.nautia ? ["#030C1D", "#08284A", "#155A86"] : ["#081540", "#123086", "#3A63D8"];
+
 export function dibujarVuelo(c: Ctx, g: Vuelo, nieve: Copo[], ahora: number) {
   c.save();
   if (g.shake > 0) c.translate(sacudida(g.shake, 16), sacudida(g.shake, 16));
   const sky = c.createLinearGradient(0, 0, 0, 900);
-  sky.addColorStop(0, "#081540"); sky.addColorStop(0.55, "#123086"); sky.addColorStop(1, "#3A63D8");
+  CIELO.forEach((col, i) => sky.addColorStop([0, 0.55, 1][i], col));
   c.fillStyle = sky; c.fillRect(-40, -40, VISTA.ancho + 80, 980);
   estrellas(c, 100, g.scroll * 0.01, ahora, 430);
   luna(c, VISTA.ancho - 420, 200, 70);
@@ -20,6 +23,7 @@ export function dibujarVuelo(c: Ctx, g: Vuelo, nieve: Copo[], ahora: number) {
     c.fill();
   }
   montanas(c, g.scroll * 0.08, 700, 260, "#1A3FA8", 340);
+  if (MARCA.nautia) { c.fillStyle = "#1A3FA8"; c.fillRect(-20, 699, VISTA.ancho + 40, 80); } // pie de los cerros: que no asome el cielo
   // colinas lejanas
   c.fillStyle = "#123086"; c.beginPath(); c.moveTo(0, 900);
   for (let x = 0; x <= VISTA.ancho; x += 40) { const wx = x + g.scroll * 0.15; c.lineTo(x, 660 - Math.sin(wx / 260) * 46 - Math.sin(wx / 97) * 14); }

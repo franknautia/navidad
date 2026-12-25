@@ -33,7 +33,7 @@ export function dibujarReno(c: Ctx, g: Reno, nieve: Copo[], ahora: number) {
   c.globalAlpha = 1;
   luna(c, VISTA.ancho - 300, 180 * VISTA.marcador, 62);
   montanas(c, D * 0.05, 640, 250, "#203C8F");
-  c.fillStyle = "#203C8F"; c.fillRect(-20, 639, VISTA.ancho + 40, 70); // pie de los cerros: que no asome el cielo
+  if (MARCA.nautia) { c.fillStyle = "#203C8F"; c.fillRect(-20, 639, VISTA.ancho + 40, 70); } // pie de los cerros: que no asome el cielo
   capa(c, D * 0.12, 640, 46, 260, "#2B4FB0");
   aldea(c, D * 0.2, 672, ahora, "#081540");
   capa(c, D * 0.3, 706, 30, 190, "#1A3FA8");

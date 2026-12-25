@@ -1,3 +1,4 @@
+import { MARCA } from "@/lib/marca";
 import { VISTA, type Pop } from "../config";
 
 export type Ctx = CanvasRenderingContext2D;
@@ -173,20 +174,26 @@ export function destello(c: Ctx, x: number, y: number, r: number) {
 
 /** Cuervo: lo usan los dos juegos. */
 export function cuervo(c: Ctx, x: number, y: number, ahora: number, aleteo = 18) {
-  const flap = Math.sin(ahora * 14 + x) * aleteo;
-  // cola y ala de atrás
-  c.fillStyle = "#11111F";
-  c.beginPath(); c.moveTo(x + 22, y - 2); c.lineTo(x + 52, y - 12); c.lineTo(x + 48, y); c.lineTo(x + 52, y + 10); c.lineTo(x + 22, y + 6); c.fill();
-  c.beginPath(); c.moveTo(x - 2, y - 4); c.quadraticCurveTo(x + 18, y - 30 - flap, x + 40, y - 34 - flap * 1.2); c.quadraticCurveTo(x + 30, y - 10, x + 24, y); c.fill();
-  // cuerpo y cabeza
-  c.fillStyle = "#1B1B2E"; c.beginPath(); c.ellipse(x, y, 31, 16, 0, 0, 7); c.fill();
+  const flap = Math.sin(ahora * 14 + x) * aleteo, vivo = MARCA.nautia; // versión verde: borde claro y pico amarillo, para que resalte
+  const cola = () => { c.beginPath(); c.moveTo(x + 22, y - 2); c.lineTo(x + 52, y - 12); c.lineTo(x + 48, y); c.lineTo(x + 52, y + 10); c.lineTo(x + 22, y + 6); c.closePath(); };
+  const alaAtras = () => { c.beginPath(); c.moveTo(x - 2, y - 4); c.quadraticCurveTo(x + 18, y - 30 - flap, x + 40, y - 34 - flap * 1.2); c.quadraticCurveTo(x + 30, y - 10, x + 24, y); c.closePath(); };
+  const cuerpo = () => { c.beginPath(); c.ellipse(x, y, 31, 16, 0, 0, 7); };
+  const cabeza = () => { c.beginPath(); c.arc(x - 26, y - 7, 14, 0, 7); };
+  const alaDelante = () => { c.beginPath(); c.moveTo(x - 10, y - 2); c.quadraticCurveTo(x + 6, y - 28 - flap, x + 30, y - 28 - flap); c.quadraticCurveTo(x + 22, y - 6, x + 16, y + 2); c.closePath(); };
+  if (vivo) {
+    c.strokeStyle = "#BFD8F2"; c.lineWidth = 6; c.lineJoin = "round";
+    for (const f of [cola, alaAtras, cuerpo, cabeza, alaDelante]) { f(); c.stroke(); }
+  }
+  c.fillStyle = "#11111F"; cola(); c.fill(); alaAtras(); c.fill();
+  c.fillStyle = "#1B1B2E"; cuerpo(); c.fill();
   c.fillStyle = "#2B2B45"; c.beginPath(); c.ellipse(x - 2, y + 6, 22, 8, 0, 0, 7); c.fill();
-  c.fillStyle = "#1B1B2E"; c.beginPath(); c.arc(x - 26, y - 7, 14, 0, 7); c.fill();
-  // ala de adelante
-  c.fillStyle = "#2B2B45";
-  c.beginPath(); c.moveTo(x - 10, y - 2); c.quadraticCurveTo(x + 6, y - 28 - flap, x + 30, y - 28 - flap); c.quadraticCurveTo(x + 22, y - 6, x + 16, y + 2); c.fill();
+  c.fillStyle = "#1B1B2E"; cabeza(); c.fill();
+  c.fillStyle = vivo ? "#3A3A62" : "#2B2B45"; alaDelante(); c.fill();
   // pico y ojo enojado
-  c.fillStyle = "#E07B39"; c.beginPath(); c.moveTo(x - 37, y - 12); c.lineTo(x - 56, y - 4); c.lineTo(x - 37, y - 1); c.fill();
+  if (vivo) {
+    c.fillStyle = "#FFC928"; c.beginPath(); c.moveTo(x - 35, y - 16); c.lineTo(x - 65, y - 4); c.lineTo(x - 36, y - 4); c.fill();
+    c.fillStyle = "#FF8A1F"; c.beginPath(); c.moveTo(x - 36, y - 4); c.lineTo(x - 59, y - 3); c.lineTo(x - 35, y + 3); c.fill();
+  } else { c.fillStyle = "#E07B39"; c.beginPath(); c.moveTo(x - 37, y - 12); c.lineTo(x - 56, y - 4); c.lineTo(x - 37, y - 1); c.fill(); }
   c.fillStyle = "#FFFFFF"; c.beginPath(); c.arc(x - 30, y - 10, 5, 0, 7); c.fill();
   c.fillStyle = "#11111F"; c.beginPath(); c.arc(x - 31.5, y - 9.5, 2.4, 0, 7); c.fill();
   c.strokeStyle = "#11111F"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.moveTo(x - 37, y - 15); c.lineTo(x - 25, y - 17); c.stroke();
