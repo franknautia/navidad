@@ -58,6 +58,13 @@ celulares se hablan por Supabase Realtime.
   con el logo encima: `convert base.jpg \( nautia-blanco.png -resize 230x \) -gravity north -geometry +0+28 -composite -quality 88 compartir.jpg`.
 - La música de Atrapa en esta versión es propia (`public/arcade/musica-atrapa.m4a`, de `tools/musica_arcade.py`).
 
+### Jugar en el propio celular
+
+Si «Vuelo de Papá Noel» o «Reno saltarín» se abren en un celular (`lib/arcade/useCelular.ts`), se juegan ahí mismo, sin QR
+ni sesión: se manejan tocando (`lib/arcade/gestos.ts`), llenan la pantalla y se pausan al cambiar de aplicación. En Android
+piden pantalla completa y horizontal; en iPhone, que no lo permite, el juego se dibuja girado. En laptops, tabletas y
+pantallas grandes no cambia nada: sigue el QR con una sesión por pantalla.
+
 ### Sesiones
 
 Cada pantalla que abre un juego crea su propia sesión con un código de 5 letras y números (`lib/codigo.ts`, más de

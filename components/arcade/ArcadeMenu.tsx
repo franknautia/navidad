@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { Stage, useStageScale, POPPINS } from "@/components/navidad/Stage";
 import { Elf } from "@/components/navidad/Elf";
-import { MARCA } from "@/lib/marca";
+import { MARCA, paginaCelular } from "@/lib/marca";
+import { VISTA } from "@/lib/arcade/config";
+import { useCelular } from "@/lib/arcade/useCelular";
 import { useEffect, useRef } from "react";
 import { Pueblo } from "@/components/navidad/Decor2";
 import { Obj } from "@/components/navidad/Obj";
@@ -90,9 +92,48 @@ function Pie({ sobre, color, titulo, texto, boton }: { sobre: string; color: str
   );
 }
 
+/** Portada en un celular: los dos juegos de una persona se juegan ahí mismo; el de dos necesita una pantalla grande. */
+function MenuCelular() {
+  // la vista del vuelo es más ancha que el escenario normal
+  useEffect(() => { VISTA.ancho = 1920; return () => { VISTA.ancho = 1600; }; }, []);
+  const juegos = [
+    { id: "vuelo", href: MARCA.rutas.vuelo, titulo: "Vuelo de Papá Noel", texto: "Arrastra el dedo y suelta regalos en las chimeneas.", borde: "#F5D27A", boton: "#C93A3A" },
+    { id: "reno", href: MARCA.rutas.reno, titulo: "Reno saltarín", texto: "Toca para saltar y llega lo más lejos que puedas.", borde: "#9FE0B8", boton: "#2A7048" },
+  ] as const;
+  return (
+    <main data-vista="arcade" data-celular style={{ minHeight: "100dvh", boxSizing: "border-box", padding: "22px 18px 34px", background: "linear-gradient(#081540, #1A3FA8)", color: "#FFFFFF", fontFamily: "var(--font-source), system-ui, sans-serif" }}>
+      <div style={{ maxWidth: 480, margin: "0 auto" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={MARCA.logo.src} alt={MARCA.logo.alt} style={{ height: 28, display: "block" }} />
+        <h1 style={{ margin: "18px 0 0", fontFamily: POPPINS, fontSize: 32, lineHeight: 1.1, fontWeight: 800, textShadow: "0 3px 0 #C93A3A" }}>¿A qué jugamos hoy?</h1>
+        <div style={{ display: "grid", gap: 18, marginTop: 20 }}>
+          {juegos.map((j) => (
+            <Link key={j.id} href={j.href} data-juego={j.id} style={{ ...TARJETA, borderRadius: 24, border: `3px solid ${j.borde}` }}>
+              <div style={{ position: "relative", height: 132, background: "#1A3FA8", overflow: "hidden" }}><VistaJuego juego={j.id} /></div>
+              <div style={{ padding: "14px 18px 18px" }}>
+                <h2 style={{ margin: 0, fontFamily: POPPINS, fontSize: 23, lineHeight: 1.15, fontWeight: 800 }}>{j.titulo}</h2>
+                <p style={{ margin: "4px 0 0", fontSize: 16, lineHeight: 1.35, color: "#DCE6FC" }}>{j.texto}</p>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 12, minHeight: 50, borderRadius: 999, background: j.boton, fontFamily: POPPINS, fontSize: 19, fontWeight: 800 }}>Jugar aquí</span>
+              </div>
+            </Link>
+          ))}
+          <div data-juego="atrapa" style={{ padding: "16px 18px 18px", borderRadius: 24, border: "3px solid #FF8A80", background: "#0D2160" }}>
+            <h2 style={{ margin: 0, fontFamily: POPPINS, fontSize: 23, lineHeight: 1.15, fontWeight: 800 }}>Atrapa la Navidad</h2>
+            <p style={{ margin: "4px 0 0", fontSize: 16, lineHeight: 1.35, color: "#DCE6FC" }}>Para 2 jugadores con una laptop o pantalla grande. Ábrela ahí en <b>nautia.space/feliznavidad</b> y escaneen el QR.</p>
+            {/* página aparte: se entra igual que al escanear el QR */}
+            <a href={paginaCelular("jugar")} data-codigo-atrapa style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 12, minHeight: 50, borderRadius: 999, border: "2px solid #FF8A80", color: "#FFFFFF", textDecoration: "none", fontFamily: POPPINS, fontSize: 17, fontWeight: 700 }}>Ya tengo un código</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
 /** Menú de los juegos arcade: «¿A qué jugamos hoy?» con una tarjeta por juego. */
 export function ArcadeMenu() {
   const scale = useStageScale();
+  const celular = useCelular();
+  if (celular) return <MenuCelular />;
   return (
     <Stage scale={scale}>
       <div data-vista="arcade" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#0D2160", color: "#FFFFFF", fontFamily: "var(--font-source), system-ui, sans-serif" }}>

@@ -1,4 +1,4 @@
-import { ARCADE, type Pop, type Rnd } from "./config";
+import { ARCADE, VISTA, type Pop, type Rnd } from "./config";
 
 /**
  * Reno saltarín: reglas puras, sin canvas ni DOM.
@@ -56,12 +56,12 @@ function saltar(g: Reno) {
 function nuevoObstaculo(g: Reno, rnd: Rnd) {
   const r = rnd(), nivel = Math.min(1, g.t / 60);
   let o: Obst;
-  if (r < 0.34) o = { k: "muneco", w: 70, h: 120, y: 0, x: 1700 };
-  else if (r < 0.62) o = { k: "regalos", w: 110, h: 70, y: 0, x: 1700 };
-  else if (r < 0.85) o = { k: "esfera", w: 70, h: 70, y: -82, x: 1700 }; // cuelga: su borde inferior queda a 82 px del suelo
-  else o = { k: "cuervo", w: 80, h: 44, y: -96 - rnd() * 40, x: 1700 };
+  if (r < 0.34) o = { k: "muneco", w: 70, h: 120, y: 0, x: VISTA.ancho + 100 };
+  else if (r < 0.62) o = { k: "regalos", w: 110, h: 70, y: 0, x: VISTA.ancho + 100 };
+  else if (r < 0.85) o = { k: "esfera", w: 70, h: 70, y: -82, x: VISTA.ancho + 100 }; // cuelga: su borde inferior queda a 82 px del suelo
+  else o = { k: "cuervo", w: 80, h: 44, y: -96 - rnd() * 40, x: VISTA.ancho + 100 };
   g.obs.push(o);
-  if (r < 0.62 && rnd() < 0.25 + nivel * 0.3) g.obs.push({ k: "regalos", w: 90, h: 56, y: 0, x: 1830 });
+  if (r < 0.62 && rnd() < 0.25 + nivel * 0.3) g.obs.push({ k: "regalos", w: 90, h: 56, y: 0, x: VISTA.ancho + 230 });
   g.nextObs = Math.max(0.55, 1.1 + rnd() * 0.8 - nivel * 0.6) * (RENO.velInicial / g.speed) * 1.25;
 }
 
@@ -116,7 +116,7 @@ export function stepReno(g: Reno, ent: EntradaReno, dt: number, rnd: Rnd = Math.
     g.nextCane = 0.8 + rnd() * 0.8;
     const alto = [0, 110, 220, 330][Math.floor(rnd() * 4) % 4];
     const n = rnd() < 0.4 ? 3 : 1;
-    for (let i = 0; i < n; i++) g.canes.push({ x: 1700 + i * 70, y: SUELO - 60 - alto });
+    for (let i = 0; i < n; i++) g.canes.push({ x: VISTA.ancho + 100 + i * 70, y: SUELO - 60 - alto });
   }
 
   const hb = cajaReno(g), margen = 14;

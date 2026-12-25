@@ -21,16 +21,17 @@ function codigoDeLaPantalla() {
 /**
  * Lado de la pantalla grande: abre la sala del control, reparte el puesto (un celular a la vez)
  * y deja en `botones` lo que ese celular tiene apretado. Las pulsaciones sueltas llegan por `alPulso`.
+ * Con `activo` en falso no abre sala ni código (el juego ya está abierto en un celular).
  * El código se conserva al pasar de un juego al otro, así el mismo celular sigue conectado.
  */
-export function useMando(juego: JuegoArcade, alPulso: (k: Pulso) => void, resumen: () => Resumen) {
+export function useMando(juego: JuegoArcade, alPulso: (k: Pulso) => void, resumen: () => Resumen, activo = true) {
   const [codigo, setCodigo] = useState("");
   const [conectado, setConectado] = useState(false);
   const botones = useRef<Botones>(sinBotones());
   const cb = useRef({ alPulso, resumen });
   cb.current = { alPulso, resumen };
 
-  useEffect(() => { setCodigo(codigoDeLaPantalla()); }, []);
+  useEffect(() => { setCodigo(activo ? codigoDeLaPantalla() : ""); }, [activo]);
 
   useEffect(() => {
     if (!codigo) return;

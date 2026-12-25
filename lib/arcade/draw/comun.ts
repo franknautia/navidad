@@ -1,4 +1,4 @@
-import type { Pop } from "../config";
+import { VISTA, type Pop } from "../config";
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -15,6 +15,12 @@ export function rr(c: Ctx, x: number, y: number, w: number, h: number, r: number
   c.closePath();
 }
 
+/** Dibuja el marcador a su tamaño; `ancho` es el ancho disponible a esa escala. */
+export function conMarcador(c: Ctx, dibuja: (centro: number, ancho: number) => void) {
+  const k = VISTA.marcador, ancho = VISTA.ancho / k;
+  c.save(); c.scale(k, k); dibuja(ancho / 2, ancho); c.restore();
+}
+
 /** Casilla del marcador: fondo, borde y, si hay valor, etiqueta arriba y número abajo. */
 export function pildora(c: Ctx, x: number, w: number, etiqueta: string, valor: string | null, borde: string, colorValor = "#FFFFFF") {
   c.fillStyle = "rgba(0,0,0,0.28)"; rr(c, x, 32, w, 84, 22); c.fill();
@@ -29,8 +35,8 @@ export function cuentaAtras(c: Ctx, cuenta: number, y: number) {
   if (cuenta <= 0) return;
   const n = String(Math.ceil(cuenta));
   c.textAlign = "center"; c.font = `800 220px ${F.pop}`;
-  c.lineWidth = 14; c.lineJoin = "round"; c.strokeStyle = "#081540"; c.strokeText(n, 800, y);
-  c.fillStyle = "#F5D27A"; c.fillText(n, 800, y);
+  c.lineWidth = 14; c.lineJoin = "round"; c.strokeStyle = "#081540"; c.strokeText(n, VISTA.ancho / 2, y);
+  c.fillStyle = "#F5D27A"; c.fillText(n, VISTA.ancho / 2, y);
 }
 
 export function textosFlotantes(c: Ctx, pops: Pop[]) {
@@ -47,13 +53,13 @@ export function textosFlotantes(c: Ctx, pops: Pop[]) {
 export type Copo = { x: number; y: number; r: number; s: number };
 export function crearNieve(n: number): Copo[] {
   const r = (a: number, b: number) => a + Math.random() * (b - a);
-  return Array.from({ length: n }, () => ({ x: r(0, 1600), y: r(0, 900), r: r(1, 3.3), s: r(0.4, 1.4) }));
+  return Array.from({ length: n }, () => ({ x: r(0, VISTA.ancho), y: r(0, 900), r: r(1, 3.3), s: r(0.4, 1.4) }));
 }
 export function moverNieve(copos: Copo[], f: number, viento: number) {
   for (const s of copos) {
     s.y += s.s * f * 1.35; s.x -= viento * f;
-    if (s.y > 905) { s.y = -5; s.x = Math.random() * 1650; }
-    if (s.x < -5) s.x = 1605;
+    if (s.y > 905) { s.y = -5; s.x = Math.random() * (VISTA.ancho + 50); }
+    if (s.x < -5) s.x = VISTA.ancho + 5;
   }
 }
 export function dibujarNieve(c: Ctx, copos: Copo[]) {
@@ -73,7 +79,7 @@ export const azar = (n: number) => { const v = Math.sin(n * 127.1 + 311.7) * 437
 
 export function estrellas(c: Ctx, n: number, off: number, ahora: number, alto: number) {
   for (let i = 0; i < n; i++) {
-    const x = (((i * 211.7 - off) % 1600) + 1600) % 1600, y = azar(i) * alto;
+    const x = (((i * 211.7 - off) % VISTA.ancho) + VISTA.ancho) % VISTA.ancho, y = azar(i) * alto;
     const b = 0.35 + 0.6 * Math.abs(Math.sin(ahora * (0.8 + azar(i + 9) * 1.6) + i));
     const r = 1 + azar(i + 3) * 1.6;
     c.globalAlpha = b; c.fillStyle = i % 7 === 0 ? "#F5D27A" : "#FFFFFF";
@@ -95,7 +101,7 @@ export function luna(c: Ctx, x: number, y: number, r: number) {
 /** Cordillera con cumbres nevadas que se desplaza `off` píxeles. */
 export function montanas(c: Ctx, off: number, base: number, alto: number, col: string, sep = 300) {
   const k0 = Math.floor(off / sep) - 1;
-  for (let k = k0; k < k0 + 1600 / sep + 3; k++) {
+  for (let k = k0; k < k0 + VISTA.ancho / sep + 3; k++) {
     const x = k * sep - off + azar(k) * sep * 0.4, h = alto * (0.55 + 0.45 * azar(k + 0.37)), w = h * 1.25;
     c.fillStyle = col; c.beginPath(); c.moveTo(x - w, base); c.lineTo(x, base - h); c.lineTo(x + w, base); c.fill();
     c.fillStyle = "rgba(0,0,0,0.16)"; c.beginPath(); c.moveTo(x, base - h); c.lineTo(x + w, base); c.lineTo(x + w * 0.2, base); c.fill();
@@ -109,7 +115,7 @@ export function montanas(c: Ctx, off: number, base: number, alto: number, col: s
 /** Pueblo lejano: casitas oscuras con techo nevado y ventanas encendidas. */
 export function aldea(c: Ctx, off: number, base: number, ahora: number, col: string, sep = 250) {
   const k0 = Math.floor(off / sep) - 1;
-  for (let k = k0; k < k0 + 1600 / sep + 3; k++) {
+  for (let k = k0; k < k0 + VISTA.ancho / sep + 3; k++) {
     if (azar(k + 0.71) < 0.22) continue; // algún hueco entre casas
     const w = 84 + azar(k) * 56, h = 58 + azar(k + 0.5) * 44, x = k * sep - off + azar(k + 0.2) * 70, top = base - h, alt = w * 0.42;
     c.fillStyle = col;
@@ -127,22 +133,22 @@ export function aldea(c: Ctx, off: number, base: number, ahora: number, col: str
 }
 
 /** Pino con sus capas de nieve. */
-export function pino(c: Ctx, x: number, base: number, h: number, col: string) {
+export function pino(c: Ctx, x: number, base: number, h: number, col: string, nieve = "#FFFFFF") {
   c.fillStyle = "#3B2418"; c.fillRect(x - h * 0.035, base - h * 0.1, h * 0.07, h * 0.1);
   for (let i = 0; i < 3; i++) {
     const w = h * (0.64 - i * 0.14), y = base - h * 0.06 - i * h * 0.26, top = y - h * 0.46;
     c.fillStyle = col; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x, top); c.fill();
     c.fillStyle = "rgba(0,0,0,0.14)"; c.beginPath(); c.moveTo(x, top); c.lineTo(x + w / 2, y); c.lineTo(x + w * 0.08, y); c.fill();
-    c.strokeStyle = "#FFFFFF"; c.lineWidth = Math.max(3, h * 0.045); c.lineCap = "round";
+    c.strokeStyle = nieve; c.lineWidth = Math.max(3, h * 0.045); c.lineCap = "round";
     c.beginPath(); c.moveTo(x - w * 0.3, y - h * 0.1); c.quadraticCurveTo(x, y - h * 0.16, x + w * 0.3, y - h * 0.1); c.stroke();
   }
-  c.fillStyle = "#FFFFFF"; c.beginPath(); c.moveTo(x - h * 0.06, base - h * 0.88); c.lineTo(x + h * 0.06, base - h * 0.88); c.lineTo(x, base - h * 1.04); c.fill();
+  c.fillStyle = nieve; c.beginPath(); c.moveTo(x - h * 0.06, base - h * 0.88); c.lineTo(x + h * 0.06, base - h * 0.88); c.lineTo(x, base - h * 1.04); c.fill();
 }
 
 /** Fila de pinos que se desplaza con el paisaje. */
-export function bosque(c: Ctx, off: number, base: number, sep: number, hMin: number, hMax: number, col: string) {
+export function bosque(c: Ctx, off: number, base: number, sep: number, hMin: number, hMax: number, col: string, nieve?: string) {
   const k0 = Math.floor(off / sep) - 1;
-  for (let k = k0; k < k0 + 1600 / sep + 3; k++) pino(c, k * sep - off + azar(k + 0.13) * sep * 0.5, base, hMin + azar(k + 0.61) * (hMax - hMin), col);
+  for (let k = k0; k < k0 + VISTA.ancho / sep + 3; k++) pino(c, k * sep - off + azar(k + 0.13) * sep * 0.5, base, hMin + azar(k + 0.61) * (hMax - hMin), col, nieve);
 }
 
 /** Regalo con tapa, cinta y moño. (x, y) es el centro de la base. */

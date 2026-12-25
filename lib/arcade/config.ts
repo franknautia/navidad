@@ -23,5 +23,11 @@ export const ARCADE = {
   cuenta: 3,
 };
 
+/**
+ * Lo que se ve del escenario. En la pantalla grande siempre es 1600 de ancho. En un celular echado el escenario se
+ * alarga hacia la derecha para llenar la pantalla (GameStage pone el valor) y el marcador se dibuja más grande.
+ */
+export const VISTA = { ancho: 1600, marcador: 1 };
+
 export type Pop = { x: number; y: number; text: string; color: string; life: number };
 export type Rnd = () => number;

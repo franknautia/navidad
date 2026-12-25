@@ -11,6 +11,9 @@ import { useKeys } from "@/lib/arcade/useKeys";
 import { guardarRecord } from "@/lib/arcade/record";
 import { useMando } from "@/lib/arcade/useMando";
 import { MandoQr, MandoAviso, BarraJuego, useMusicaArcade } from "./Extras";
+import { useCelular, pantallaCompleta } from "@/lib/arcade/useCelular";
+import { PortadaCelular, FinCelular, CapaGestos } from "./Celular";
+import { gestoReno } from "@/lib/arcade/gestos";
 import { MARCA, archivo } from "@/lib/marca";
 
 type Fase = "intro" | "juego" | "fin";
@@ -27,12 +30,17 @@ export function RenoJuego() {
   const salto = useRef(false);          // pulsación pendiente de «saltar»
   const agachaTactil = useRef(false);   // botón «Agacharse» apretado
 
+  const celular = useCelular();         // el juego está abierto en el propio celular: se maneja tocando
+  const [gesto] = useState(gestoReno);
+
   const empezar = useCallback(() => {
     if (faseRef.current === "juego") return;
+    if (celular) pantallaCompleta();
+    gesto.limpia();
     g.current = nuevoReno(true);
     salto.current = false; agachaTactil.current = false;
     setFase("juego");
-  }, []);
+  }, [celular, gesto]);
 
   const teclas = useKeys((t) => {
     if (pausa.current) return;
@@ -46,14 +54,14 @@ export function RenoJuego() {
   }, () => {
     const j = g.current, f = faseRef.current;
     return { fase: f, puntos: f === "intro" ? 0 : j.final?.puntos ?? puntosReno(j), dato: f === "juego" ? (j.vidas === 1 ? "1 vida" : `${j.vidas} vidas`) : "" };
-  });
-  const musica = useMusicaArcade(archivo("/arcade/musica-reno.m4a"), fase === "juego");
+  }, celular === false);
+  const musica = useMusicaArcade(archivo("/arcade/musica-reno.m4a"), fase === "juego", !!celular);
 
   const cuadro = (c: Ctx, dt: number, ahora: number) => {
     const copos = (nieve.current ??= crearNieve(120));
     if (!pausa.current) enPasos(dt, (h) => {
-      const j = g.current;
-      stepReno(j, { saltar: salto.current, agachar: teclas.current.abajo || agachaTactil.current || mando.botones.current.abajo }, h);
+      const j = g.current, dedo = gesto.lee(performance.now() / 1000);
+      stepReno(j, { saltar: salto.current || dedo.saltar, agachar: dedo.agachar || teclas.current.abajo || agachaTactil.current || mando.botones.current.abajo }, h);
       salto.current = false;
       moverNieve(copos, h * 60, j.speed * 0.2);
     });
@@ -67,9 +75,17 @@ export function RenoJuego() {
 
   useVolverSolo(fase === "fin", ARCADE.volverIntro, () => setFase("intro"));
 
+  const portada = celular && fase === "intro" ? (
+    <PortadaCelular
+      titulo="Reno saltarín" texto={`Esquiva todo y junta bastones. Tienes ${ARCADE.renoVidas === 1 ? "1 vida" : `${ARCADE.renoVidas} vidas`}.`}
+      pasos={[{ icono: "toca", titulo: "Toca para saltar", texto: "Toca otra vez en el aire: doble salto." }, { icono: "baja", titulo: "Desliza hacia abajo", texto: "Para agacharte." }]}
+      boton="¡A correr!" color="#2A7048" sombra="#174A2D" alEmpezar={empezar}
+    />
+  ) : null;
+
   return (
-    <GameStage cuadro={cuadro} etiqueta="Juego Reno saltarín. Flecha arriba o espacio para saltar, dos veces para doble salto; flecha abajo para agacharte.">
-      {fase === "intro" && (
+    <GameStage celular={!!celular} portada={portada} cuadro={cuadro} etiqueta="Juego Reno saltarín. Flecha arriba o espacio para saltar, dos veces para doble salto; flecha abajo para agacharte.">
+      {fase === "intro" && !celular && (
         <Velo>
           <Tarjeta ancho={800} data-fase="intro">
             <Sobre>JUEGO NAVIDEÑO {MARCA.nombre.toUpperCase()}</Sobre>
@@ -87,7 +103,18 @@ export function RenoJuego() {
         </Velo>
       )}
 
-      {fase === "juego" && (
+      {fase === "juego" && celular && (
+        <div data-fase="juego">
+          <CapaGestos
+            pista="Toca para saltar · Desliza hacia abajo para agacharte"
+            baja={(id, _x, y) => gesto.baja(id, y, performance.now() / 1000)}
+            mueve={(id, _x, y) => gesto.mueve(id, y, performance.now() / 1000)}
+            sube={(id, cancelado) => gesto.sube(id, cancelado)}
+          />
+        </div>
+      )}
+
+      {fase === "juego" && !celular && (
         <div data-fase="juego">
           <MandoAviso mando={mando} />
           <Pad
@@ -103,7 +130,16 @@ export function RenoJuego() {
         </div>
       )}
 
-      {fase === "fin" && (
+      {fase === "fin" && celular && (
+        <Velo fuerte>
+          <FinCelular
+            sobre="¡EL RENO NECESITA DESCANSAR!" puntos={fin.puntos} color="#2A7048" sombra="#174A2D" alEmpezar={empezar}
+            datos={[{ nombre: "metros", valor: `${fin.metros} m`, etiqueta: "recorridos" }, { nombre: "bastones", valor: String(fin.bastones), etiqueta: "bastones" }, { nombre: "record", valor: String(fin.record), etiqueta: "récord de hoy", oro: true }]}
+          />
+        </Velo>
+      )}
+
+      {fase === "fin" && !celular && (
         <Velo fuerte>
           <Tarjeta ancho={760} data-fase="fin">
             <Sobre>¡EL RENO NECESITA DESCANSAR!</Sobre>
@@ -120,7 +156,7 @@ export function RenoJuego() {
           <MandoQr mando={mando} />
         </Velo>
       )}
-      <BarraJuego musica={musica} enPartida={fase === "juego"} alPausar={(v) => { pausa.current = v; }} />
+      <BarraJuego musica={musica} enPartida={fase === "juego"} celular={!!celular} alPausar={(v) => { pausa.current = v; if (v) gesto.limpia(); }} />
     </GameStage>
   );
 }

@@ -1,7 +1,11 @@
 import { SUELO, RX, puntosReno, metrosReno, agachadoEnSuelo, type Reno, type Obst } from "../reno";
-import { pildora, cuentaAtras, textosFlotantes, dibujarNieve, cuervo, sacudida, estrellas, luna, montanas, aldea, bosque, regalo, destello, renoPersonaje, rr, type Ctx, type Copo } from "./comun";
+import { VISTA } from "../config";
+import { MARCA } from "@/lib/marca";
+import { conMarcador, pildora, cuentaAtras, textosFlotantes, dibujarNieve, cuervo, sacudida, estrellas, luna, montanas, aldea, bosque, regalo, destello, renoPersonaje, rr, type Ctx, type Copo } from "./comun";
 
 const CIELOS = [["#081540", "#1D50DB"], ["#0B1E3F", "#2A7048"], ["#1E0F3D", "#7A4FC9"]];
+/** Pinos: lejos y cerca. En la versión verde van oscuros y con la nieve apagada, para que el reno resalte. */
+const PINOS = MARCA.nautia ? { lejos: "#06473A", cerca: "#053A2F", nieve: "#5E9A8A" } : { lejos: "#143F27", cerca: "#1E5A38", nieve: "#FFFFFF" };
 const AURORA = ["#7CF0B0", "#5FD6E8", "#9FE0B8"];
 
 export function dibujarReno(c: Ctx, g: Reno, nieve: Copo[], ahora: number) {
@@ -12,7 +16,7 @@ export function dibujarReno(c: Ctx, g: Reno, nieve: Copo[], ahora: number) {
   const nivel = Math.floor((g.jugando ? puntosReno(g) : g.final?.puntos ?? 0) / 1000) % 3;
   const sk = c.createLinearGradient(0, 0, 0, SUELO);
   sk.addColorStop(0, CIELOS[nivel][0]); sk.addColorStop(1, CIELOS[nivel][1]);
-  c.fillStyle = sk; c.fillRect(-20, -20, 1640, 940);
+  c.fillStyle = sk; c.fillRect(-20, -20, VISTA.ancho + 40, 940);
   estrellas(c, 90, D * 0.015, ahora, 400);
   // aurora: cortinas de luz que se desvanecen hacia abajo
   for (let k = 0; k < 3; k++) {
@@ -20,27 +24,27 @@ export function dibujarReno(c: Ctx, g: Reno, nieve: Copo[], ahora: number) {
     gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.25, AURORA[k]); gr.addColorStop(1, "rgba(255,255,255,0)");
     c.globalAlpha = 0.16; c.fillStyle = gr;
     c.beginPath(); c.moveTo(0, y0 + 220);
-    for (let x = 0; x <= 1600; x += 40) c.lineTo(x, y0 + Math.sin(x / 230 + ahora * 0.35 + k * 2) * 38 + Math.sin(x / 90 + ahora * 0.6) * 10);
-    c.lineTo(1600, y0 + 220); c.fill();
+    for (let x = 0; x <= VISTA.ancho; x += 40) c.lineTo(x, y0 + Math.sin(x / 230 + ahora * 0.35 + k * 2) * 38 + Math.sin(x / 90 + ahora * 0.6) * 10);
+    c.lineTo(VISTA.ancho, y0 + 220); c.fill();
   }
   c.globalAlpha = 1;
-  luna(c, 1300, 180, 62);
+  luna(c, VISTA.ancho - 300, 180 * VISTA.marcador, 62);
   montanas(c, D * 0.05, 640, 250, "#203C8F");
   capa(c, D * 0.12, 640, 46, 260, "#2B4FB0");
   aldea(c, D * 0.2, 672, ahora, "#081540");
   capa(c, D * 0.3, 706, 30, 190, "#1A3FA8");
-  bosque(c, D * 0.42, SUELO + 4, 150, 90, 150, "#143F27");
-  bosque(c, D * 0.7, SUELO + 6, 260, 150, 230, "#1E5A38");
+  bosque(c, D * 0.42, SUELO + 4, 150, 90, 150, PINOS.lejos, PINOS.nieve);
+  bosque(c, D * 0.7, SUELO + 6, 260, 150, 230, PINOS.cerca, PINOS.nieve);
   // suelo nevado
-  c.fillStyle = "#EAF1FF"; c.fillRect(-20, SUELO, 1640, 160);
+  c.fillStyle = "#EAF1FF"; c.fillRect(-20, SUELO, VISTA.ancho + 40, 160);
   c.fillStyle = "#DCE6FC";
-  for (let i = 0; i < 9; i++) { const x = (((i * 230 - D) % 2070) + 2070) % 2070 - 230; c.beginPath(); c.ellipse(x, SUELO + 62 + ((i * 37) % 50), 120, 14, 0, 0, 7); c.fill(); }
+  for (let i = 0; i < Math.ceil(VISTA.ancho / 230) + 2; i++) { const L = (Math.ceil(VISTA.ancho / 230) + 2) * 230, x = (((i * 230 - D) % L) + L) % L - 230; c.beginPath(); c.ellipse(x, SUELO + 62 + ((i * 37) % 50), 120, 14, 0, 0, 7); c.fill(); }
   c.fillStyle = "#C9D8F5";
-  for (let i = 0; i < 26; i++) { const x = (((i * 97 - D) % 1600) + 1600) % 1600; rr(c, x, SUELO + 20 + ((i * 13) % 90), 26, 4, 2); c.fill(); }
-  c.fillStyle = "#FFFFFF"; c.fillRect(-20, SUELO, 1640, 9);
-  c.fillStyle = "#B3C8F8"; c.fillRect(-20, SUELO + 9, 1640, 3);
+  for (let i = 0; i < 26; i++) { const x = (((i * 97 - D) % VISTA.ancho) + VISTA.ancho) % VISTA.ancho; rr(c, x, SUELO + 20 + ((i * 13) % 90), 26, 4, 2); c.fill(); }
+  c.fillStyle = "#FFFFFF"; c.fillRect(-20, SUELO, VISTA.ancho + 40, 9);
+  c.fillStyle = "#B3C8F8"; c.fillRect(-20, SUELO + 9, VISTA.ancho + 40, 3);
   c.fillStyle = "#FFFFFF";
-  for (let i = 0; i < 14; i++) { const x = (((i * 173 - D) % 1600) + 1600) % 1600; c.globalAlpha = 0.5 + 0.5 * Math.sin(ahora * 3 + i); destello(c, x, SUELO + 34 + ((i * 29) % 70), 5); }
+  for (let i = 0; i < 14; i++) { const x = (((i * 173 - D) % VISTA.ancho) + VISTA.ancho) % VISTA.ancho; c.globalAlpha = 0.5 + 0.5 * Math.sin(ahora * 3 + i); destello(c, x, SUELO + 34 + ((i * 29) % 70), 5); }
   c.globalAlpha = 1;
 
   for (const cn of g.canes) baston(c, cn.x, cn.y, ahora);
@@ -63,23 +67,25 @@ export function dibujarReno(c: Ctx, g: Reno, nieve: Copo[], ahora: number) {
 }
 
 function marcador(c: Ctx, g: Reno) {
-  pildora(c, 600, 190, "PUNTOS", String(puntosReno(g)), "#F5D27A");
-  pildora(c, 810, 190, "DISTANCIA", metrosReno(g) + " m", "#9FE0B8");
-  pildora(c, 1330, 234, "VIDAS", null, "#FFFFFF");
-  for (let i = 0; i < g.vidasTotal; i++) {
-    const hx = 1447 + (i - (g.vidasTotal - 1) / 2) * 38, hy = 82;
-    c.fillStyle = i < g.vidas ? "#FF5A5A" : "rgba(179,200,248,0.3)";
-    c.beginPath(); c.moveTo(hx, hy + 12);
-    c.bezierCurveTo(hx - 22, hy - 4, hx - 10, hy - 18, hx, hy - 7);
-    c.bezierCurveTo(hx + 10, hy - 18, hx + 22, hy - 4, hx, hy + 12); c.fill();
-  }
+  conMarcador(c, (m, w) => {
+    pildora(c, m - 200, 190, "PUNTOS", String(puntosReno(g)), "#F5D27A");
+    pildora(c, m + 10, 190, "DISTANCIA", metrosReno(g) + " m", "#9FE0B8");
+    pildora(c, w - 270, 234, "VIDAS", null, "#FFFFFF");
+    for (let i = 0; i < g.vidasTotal; i++) {
+      const hx = w - 153 + (i - (g.vidasTotal - 1) / 2) * 38, hy = 82;
+      c.fillStyle = i < g.vidas ? "#FF5A5A" : "rgba(179,200,248,0.3)";
+      c.beginPath(); c.moveTo(hx, hy + 12);
+      c.bezierCurveTo(hx - 22, hy - 4, hx - 10, hy - 18, hx, hy - 7);
+      c.bezierCurveTo(hx + 10, hy - 18, hx + 22, hy - 4, hx, hy + 12); c.fill();
+    }
+  });
   cuentaAtras(c, g.cuenta, 500);
 }
 
 function capa(c: Ctx, off: number, base: number, amp: number, per: number, col: string) {
   c.fillStyle = col; c.beginPath(); c.moveTo(0, SUELO);
-  for (let x = 0; x <= 1600; x += 20) c.lineTo(x, base - Math.sin((x + off) / per) * amp - Math.sin((x + off) / 71) * 6);
-  c.lineTo(1600, SUELO); c.fill();
+  for (let x = 0; x <= VISTA.ancho; x += 20) c.lineTo(x, base - Math.sin((x + off) / per) * amp - Math.sin((x + off) / 71) * 6);
+  c.lineTo(VISTA.ancho, SUELO); c.fill();
 }
 function baston(c: Ctx, x: number, y0: number, ahora: number) {
   const y = y0 + Math.sin(ahora * 5 + x / 50) * 5;

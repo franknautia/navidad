@@ -4,14 +4,18 @@ import Link from "next/link";
 import { Stage, useStageScale, POPPINS, STAGE_W, STAGE_H } from "@/components/navidad/Stage";
 import { useGameLoop } from "@/lib/arcade/useGameLoop";
 import { usarFuentes, type Ctx } from "@/lib/arcade/draw/comun";
+import { VistaCtx, dejarPantallaCompleta, useVistaCelular } from "@/lib/arcade/useCelular";
 import { MARCA } from "@/lib/marca";
 
 /**
  * Escenario de un juego arcade: lienzo lógico de 1600 × 900 que se escala completo a la ventana (16:9, sin deformar).
+ * En un celular (`celular`) llena toda la pantalla, girado si está parado, y mientras haya `portada` la muestra encima.
  * `cuadro` se llama en cada cuadro con el contexto ya escalado. Los hijos son las capas HTML (intro, botones, resultado).
  */
-export function GameStage({ cuadro, etiqueta, children }: { cuadro: (c: Ctx, dt: number, ahora: number) => void; etiqueta: string; children: React.ReactNode }) {
-  const scale = useStageScale();
+export function GameStage({ cuadro, etiqueta, celular = false, portada, children }: { cuadro: (c: Ctx, dt: number, ahora: number) => void; etiqueta: string; celular?: boolean; portada?: React.ReactNode; children: React.ReactNode }) {
+  const grande = useStageScale();
+  const vista = useVistaCelular(celular, !!portada);
+  const scale = celular ? vista.escala : grande, ancho = celular ? vista.ancho : STAGE_W;
   const cv = useRef<HTMLCanvasElement>(null);
   const k = useRef(1);
 
@@ -24,10 +28,12 @@ export function GameStage({ cuadro, etiqueta, children }: { cuadro: (c: Ctx, dt:
   useEffect(() => {
     const el = cv.current;
     if (!el || !scale) return;
-    k.current = Math.max(0.5, Math.min(2, scale * (window.devicePixelRatio || 1)));
-    el.width = Math.round(STAGE_W * k.current);
+    k.current = Math.max(0.5, Math.min(celular ? 1.25 : 2, scale * (window.devicePixelRatio || 1)));
+    el.width = Math.round(ancho * k.current);
     el.height = Math.round(STAGE_H * k.current);
-  }, [scale]);
+  }, [scale, ancho, celular]);
+
+  useEffect(() => { if (celular) return dejarPantallaCompleta; }, [celular]); // al salir del juego
 
   useGameLoop((dt, ahora) => {
     const c = cv.current?.getContext("2d");
@@ -35,6 +41,23 @@ export function GameStage({ cuadro, etiqueta, children }: { cuadro: (c: Ctx, dt:
     c.setTransform(k.current, 0, 0, k.current, 0, 0);
     cuadro(c, dt, ahora);
   });
+
+  if (celular) {
+    const foto = !!portada && vista.vertical; // portada con el celular parado: el juego arriba y el texto debajo
+    return (
+      <VistaCtx.Provider value={vista}>
+        <main data-celular-juego data-girada={vista.girada ? "si" : "no"} style={{ position: "fixed", inset: 0, overflow: "hidden", background: "#0D2160", userSelect: "none", WebkitUserSelect: "none" }}>
+          <div style={{ position: "absolute", left: "50%", top: foto ? 0 : "50%", width: ancho, height: STAGE_H, overflow: "hidden", visibility: scale ? "visible" : "hidden", transformOrigin: foto ? "50% 0" : "50% 50%", transform: `translate(-50%, ${foto ? "0" : "-50%"}) rotate(${vista.girada ? 90 : 0}deg) scale(${scale || 1})`, color: "#FFFFFF", fontFamily: "var(--font-source), system-ui, sans-serif" }}>
+            <canvas ref={cv} width={STAGE_W} height={STAGE_H} role="img" aria-label={etiqueta} style={{ position: "absolute", inset: 0, width: ancho, height: STAGE_H, display: "block" }} />
+            {!portada && children}
+          </div>
+          {portada && scale > 0 && (
+            <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: foto ? 900 * scale : 0, overflowY: "auto", display: "flex", padding: foto ? 0 : 8, background: foto ? "#0D2160" : "rgba(8,21,64,0.4)" }}>{portada}</div>
+          )}
+        </main>
+      </VistaCtx.Provider>
+    );
+  }
 
   return (
     <Stage scale={scale}>

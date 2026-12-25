@@ -1,4 +1,4 @@
-import { ARCADE, type Pop, type Rnd } from "./config";
+import { ARCADE, VISTA, type Pop, type Rnd } from "./config";
 
 /**
  * Vuelo de Papá Noel: reglas puras, sin canvas ni DOM.
@@ -6,7 +6,7 @@ import { ARCADE, type Pop, type Rnd } from "./config";
  */
 export const VUELO = {
   xMin: 60, xMax: 1180, yMin: 150, yMax: 600,
-  velInicial: 4.2, velPorSegundo: 0.05, velMax: 9, velDemo: 2.2,
+  velInicial: 4.2, velPorSegundo: 0.05, velMax: 9, velDemo: 2.2, velDedo: 20,
   dulce: 100, reloj: 5, tiempoMax: 99, chimenea: 300, chimeneaRepetida: 50, techo: 20,
   nube: 5, cuervo: 150, esperaRegalo: 0.45, invulnerable: 1.2,
 };
@@ -14,7 +14,7 @@ export const VUELO = {
 export type Casa = { x: number; w: number; h: number; body: string; roof: string; chim: number; done: boolean; win: boolean[] };
 export type Item = { k: "dulce" | "reloj" | "nube" | "cuervo"; x: number; y: number; r: number; a: number; base?: number; gone?: boolean; tocada?: boolean };
 export type Caida = { x: number; y: number; vy: number; rot: number; color: string; gone?: boolean };
-export type EntradaVuelo = { arriba: boolean; abajo: boolean; izq: boolean; der: boolean; soltar: boolean };
+export type EntradaVuelo = { arriba: boolean; abajo: boolean; izq: boolean; der: boolean; soltar: boolean; /** Sitio al que va el trineo cuando se maneja con el dedo. */ meta?: { x: number; y: number } | null };
 export type Vuelo = {
   jugando: boolean; cuenta: number; t: number; time: number; score: number; gifts: number; candy: number;
   speed: number; scroll: number; px: number; py: number; vx: number; vy: number; hurt: number; shake: number;
@@ -47,7 +47,7 @@ export function nuevoVuelo(jugando: boolean, rnd: Rnd = Math.random, segundos: n
     casas: [], arboles: [], items: [], drops: [], pops: [], spawn: { dulce: 0, reloj: 4, nube: 2.5, cuervo: 5 }, dropCd: 0, final: null,
   };
   let x = -40;
-  while (x < 2000) { const h = nuevaCasa(x, rnd); g.casas.push(h); x += h.w + entre(rnd, 60, 150); }
+  while (x < VISTA.ancho + 400) { const h = nuevaCasa(x, rnd); g.casas.push(h); x += h.w + entre(rnd, 60, 150); }
   for (let i = 0; i < 26; i++) g.arboles.push({ x: i * 90 + entre(rnd, -20, 20), h: entre(rnd, 90, 170) });
   return g;
 }
@@ -75,7 +75,7 @@ function moverMundo(g: Vuelo, sp: number, f: number, rnd: Rnd) {
   for (const t of g.arboles) { t.x -= sp * 0.55 * f; if (t.x < -80) t.x += 26 * 90; }
   while (g.casas.length > 1 && g.casas[0].x + g.casas[0].w < -60) g.casas.shift();
   let ult = g.casas[g.casas.length - 1];
-  while (ult.x + ult.w < 1900) { const h = nuevaCasa(ult.x + ult.w + entre(rnd, 60, 160), rnd); g.casas.push(h); ult = h; }
+  while (ult.x + ult.w < VISTA.ancho + 300) { const h = nuevaCasa(ult.x + ult.w + entre(rnd, 60, 160), rnd); g.casas.push(h); ult = h; }
 }
 
 function moverRegalos(g: Vuelo, f: number, puntua: boolean) {
@@ -135,7 +135,11 @@ export function stepVuelo(g: Vuelo, ent: EntradaVuelo, dt: number, rnd: Rnd = Ma
   if (ent.abajo) g.vy += acc;
   if (ent.izq) g.vx -= acc;
   if (ent.der) g.vx += acc;
-  const roce = Math.pow(0.86, f);
+  if (ent.meta) { // con el dedo: va hacia donde se lo lleva, con tope de velocidad
+    const tope = (v: number) => Math.max(-VUELO.velDedo, Math.min(VUELO.velDedo, v));
+    g.vx = tope((ent.meta.x - g.px) * 0.28); g.vy = tope((ent.meta.y - g.py) * 0.28);
+  }
+  const roce = ent.meta ? 1 : Math.pow(0.86, f);
   g.vx *= roce; g.vy *= roce;
   g.px = Math.max(VUELO.xMin, Math.min(VUELO.xMax, g.px + g.vx * f));
   g.py = Math.max(VUELO.yMin, Math.min(VUELO.yMax, g.py + g.vy * f));
@@ -144,10 +148,10 @@ export function stepVuelo(g: Vuelo, ent: EntradaVuelo, dt: number, rnd: Rnd = Ma
   // lo que aparece por la derecha
   const S = g.spawn;
   S.dulce -= dt; S.reloj -= dt; S.nube -= dt; S.cuervo -= dt;
-  if (S.dulce <= 0) { S.dulce = entre(rnd, 0.45, 0.9); g.items.push({ k: "dulce", x: 1680, y: entre(rnd, 170, 590), r: 24, a: entre(rnd, 0, 6) }); }
-  if (S.reloj <= 0) { S.reloj = entre(rnd, 5, 8); g.items.push({ k: "reloj", x: 1680, y: entre(rnd, 180, 560), r: 28, a: 0 }); }
-  if (S.nube <= 0) { S.nube = Math.max(1.4, entre(rnd, 2.6, 4) - g.t * 0.02); g.items.push({ k: "nube", x: 1720, y: entre(rnd, 170, 520), r: 62, a: 0 }); }
-  if (S.cuervo <= 0) { S.cuervo = Math.max(1.6, entre(rnd, 3.5, 5.5) - g.t * 0.03); const y = entre(rnd, 190, 580); g.items.push({ k: "cuervo", x: 1700, y, r: 30, a: entre(rnd, 0, 6), base: y }); }
+  if (S.dulce <= 0) { S.dulce = entre(rnd, 0.45, 0.9); g.items.push({ k: "dulce", x: VISTA.ancho + 80, y: entre(rnd, 170, 590), r: 24, a: entre(rnd, 0, 6) }); }
+  if (S.reloj <= 0) { S.reloj = entre(rnd, 5, 8); g.items.push({ k: "reloj", x: VISTA.ancho + 80, y: entre(rnd, 180, 560), r: 28, a: 0 }); }
+  if (S.nube <= 0) { S.nube = Math.max(1.4, entre(rnd, 2.6, 4) - g.t * 0.02); g.items.push({ k: "nube", x: VISTA.ancho + 120, y: entre(rnd, 170, 520), r: 62, a: 0 }); }
+  if (S.cuervo <= 0) { S.cuervo = Math.max(1.6, entre(rnd, 3.5, 5.5) - g.t * 0.03); const y = entre(rnd, 190, 580); g.items.push({ k: "cuervo", x: VISTA.ancho + 100, y, r: 30, a: entre(rnd, 0, 6), base: y }); }
 
   const hb = cajaTrineo(g);
   for (const it of g.items) {

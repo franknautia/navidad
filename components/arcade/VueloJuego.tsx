@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { POPPINS } from "@/components/navidad/Stage";
 import { GameStage, Velo, Tarjeta, Sobre, Regla, Dato, BotonGrande, VolverJuegos, Pad, useVolverSolo } from "./GameStage";
 import { ARCADE } from "@/lib/arcade/config";
-import { nuevoVuelo, stepVuelo, type Vuelo } from "@/lib/arcade/vuelo";
+import { VUELO, nuevoVuelo, stepVuelo, type Vuelo } from "@/lib/arcade/vuelo";
 import { dibujarVuelo } from "@/lib/arcade/draw/vuelo";
 import { crearNieve, moverNieve, type Copo, type Ctx } from "@/lib/arcade/draw/comun";
 import { enPasos } from "@/lib/arcade/useGameLoop";
@@ -11,6 +11,9 @@ import { useKeys } from "@/lib/arcade/useKeys";
 import { guardarRecord } from "@/lib/arcade/record";
 import { useMando } from "@/lib/arcade/useMando";
 import { MandoQr, MandoAviso, BarraJuego, useMusicaArcade } from "./Extras";
+import { useCelular, pantallaCompleta } from "@/lib/arcade/useCelular";
+import { PortadaCelular, FinCelular, CapaGestos } from "./Celular";
+import { gestoVuelo } from "@/lib/arcade/gestos";
 import { MARCA, archivo } from "@/lib/marca";
 
 type Fase = "intro" | "juego" | "fin";
@@ -34,13 +37,18 @@ export function VueloJuego() {
   const tactil = useRef<Record<Dir, boolean>>({ arriba: false, abajo: false, izq: false, der: false });
   const soltar = useRef(false);           // pulsación pendiente de «soltar regalo»
 
+  const celular = useCelular();           // el juego está abierto en el propio celular: se maneja tocando
+  const [gesto] = useState(() => gestoVuelo(VUELO));
+
   const empezar = useCallback(() => {
     if (faseRef.current === "juego") return;
+    if (celular) pantallaCompleta();
+    gesto.limpia();
     g.current = nuevoVuelo(true);
     tactil.current = { arriba: false, abajo: false, izq: false, der: false };
     soltar.current = false;
     setFase("juego");
-  }, []);
+  }, [celular, gesto]);
 
   const teclas = useKeys((t) => {
     if (pausa.current) return;
@@ -54,15 +62,16 @@ export function VueloJuego() {
   }, () => {
     const j = g.current, f = faseRef.current;
     return { fase: f, puntos: f === "intro" || !j ? 0 : j.final?.puntos ?? Math.max(0, Math.round(j.score)), dato: f === "juego" && j ? `${Math.max(0, Math.ceil(j.time))} s` : "" };
-  });
-  const musica = useMusicaArcade(archivo("/arcade/musica-vuelo.m4a"), fase === "juego");
+  }, celular === false);
+  const musica = useMusicaArcade(archivo("/arcade/musica-vuelo.m4a"), fase === "juego", !!celular);
 
   const cuadro = (c: Ctx, dt: number, ahora: number) => {
     const j = (g.current ??= nuevoVuelo(false));
     const copos = (nieve.current ??= crearNieve(140));
     const k = teclas.current, m = tactil.current, r = mando.botones.current;
     if (!pausa.current) enPasos(dt, (h) => {
-      stepVuelo(j, { arriba: k.arriba || m.arriba || r.arriba, abajo: k.abajo || m.abajo || r.abajo, izq: k.izq || m.izq || r.izq, der: k.der || m.der || r.der, soltar: soltar.current || k.espacio }, h);
+      const dedo = gesto.lee();
+      stepVuelo(j, { meta: dedo.meta, arriba: k.arriba || m.arriba || r.arriba, abajo: k.abajo || m.abajo || r.abajo, izq: k.izq || m.izq || r.izq, der: k.der || m.der || r.der, soltar: soltar.current || dedo.soltar || k.espacio }, h);
       soltar.current = false;
       moverNieve(copos, h * 60, j.speed * 0.25);
     });
@@ -75,9 +84,17 @@ export function VueloJuego() {
 
   useVolverSolo(fase === "fin", ARCADE.volverIntro, () => setFase("intro"));
 
+  const portada = celular && fase === "intro" ? (
+    <PortadaCelular
+      titulo="Vuelo de Papá Noel" texto={`${ARCADE.vueloSegundos} segundos para dejar regalos en las chimeneas y juntar dulces y relojes.`}
+      pasos={[{ icono: "arrastra", titulo: "Arrastra el dedo", texto: "El trineo sigue tu movimiento." }, { icono: "toca", titulo: "Toca para soltar", texto: "Un toque corto, otro dedo o el botón." }]}
+      boton="¡A volar!" color="#C93A3A" sombra="#7E1F1F" alEmpezar={empezar}
+    />
+  ) : null;
+
   return (
-    <GameStage cuadro={cuadro} etiqueta="Juego Vuelo de Papá Noel. Usa las flechas para volar y la barra espaciadora para soltar regalos.">
-      {fase === "intro" && (
+    <GameStage celular={!!celular} portada={portada} cuadro={cuadro} etiqueta="Juego Vuelo de Papá Noel. Usa las flechas para volar y la barra espaciadora para soltar regalos.">
+      {fase === "intro" && !celular && (
         <Velo>
           <Tarjeta ancho={820} data-fase="intro">
             <Sobre>JUEGO NAVIDEÑO {MARCA.nombre.toUpperCase()}</Sobre>
@@ -97,7 +114,22 @@ export function VueloJuego() {
         </Velo>
       )}
 
-      {fase === "juego" && (
+      {fase === "juego" && celular && (
+        <div data-fase="juego">
+          <CapaGestos
+            pista="Arrastra para volar · Toca para soltar un regalo"
+            baja={(id, x, y) => { const j = g.current; if (j) gesto.baja(id, x, y, performance.now() / 1000, { x: j.px, y: j.py }); }}
+            mueve={(id, x, y) => gesto.mueve(id, x, y)}
+            sube={(id, cancelado) => gesto.sube(id, performance.now() / 1000, cancelado)}
+          />
+          <Pad
+            aria-label="Soltar regalo" data-pad="soltar" alTocar={() => { soltar.current = true; }}
+            style={{ position: "absolute", left: 34, bottom: 40, width: 190, height: 190, borderRadius: 999, border: "5px solid #F5D27A", background: "rgba(201,58,58,0.9)", fontSize: 34, lineHeight: 1.1 }}
+          >Soltar regalo</Pad>
+        </div>
+      )}
+
+      {fase === "juego" && !celular && (
         <div data-fase="juego">
           <MandoAviso mando={mando} />
           <Pad
@@ -119,7 +151,16 @@ export function VueloJuego() {
         </div>
       )}
 
-      {fase === "fin" && (
+      {fase === "fin" && celular && (
+        <Velo fuerte>
+          <FinCelular
+            sobre="¡SE ACABÓ EL TIEMPO!" puntos={fin.puntos} color="#C93A3A" sombra="#7E1F1F" alEmpezar={empezar}
+            datos={[{ nombre: "regalos", valor: String(fin.regalos), etiqueta: "regalos" }, { nombre: "dulces", valor: String(fin.dulces), etiqueta: "dulces" }, { nombre: "record", valor: String(fin.record), etiqueta: "récord de hoy", oro: true }]}
+          />
+        </Velo>
+      )}
+
+      {fase === "fin" && !celular && (
         <Velo fuerte>
           <Tarjeta ancho={760} data-fase="fin">
             <Sobre>¡SE ACABÓ EL TIEMPO!</Sobre>
@@ -136,7 +177,7 @@ export function VueloJuego() {
           <MandoQr mando={mando} />
         </Velo>
       )}
-      <BarraJuego musica={musica} enPartida={fase === "juego"} alPausar={(v) => { pausa.current = v; }} />
+      <BarraJuego musica={musica} enPartida={fase === "juego"} celular={!!celular} alPausar={(v) => { pausa.current = v; if (v) gesto.limpia(); }} />
     </GameStage>
   );
 }

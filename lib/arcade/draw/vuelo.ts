@@ -1,5 +1,6 @@
 import { geomCasa, type Vuelo, type Casa } from "../vuelo";
-import { F, rr, pildora, cuentaAtras, textosFlotantes, dibujarNieve, cuervo, sacudida, estrellas, luna, montanas, pino, regalo, destello, renoPersonaje, azar, type Ctx, type Copo } from "./comun";
+import { VISTA } from "../config";
+import { F, rr, conMarcador, pildora, cuentaAtras, textosFlotantes, dibujarNieve, cuervo, sacudida, estrellas, luna, montanas, pino, regalo, destello, renoPersonaje, azar, type Ctx, type Copo } from "./comun";
 import { MARCA } from "@/lib/marca";
 
 export function dibujarVuelo(c: Ctx, g: Vuelo, nieve: Copo[], ahora: number) {
@@ -7,12 +8,13 @@ export function dibujarVuelo(c: Ctx, g: Vuelo, nieve: Copo[], ahora: number) {
   if (g.shake > 0) c.translate(sacudida(g.shake, 16), sacudida(g.shake, 16));
   const sky = c.createLinearGradient(0, 0, 0, 900);
   sky.addColorStop(0, "#081540"); sky.addColorStop(0.55, "#123086"); sky.addColorStop(1, "#3A63D8");
-  c.fillStyle = sky; c.fillRect(-40, -40, 1680, 980);
+  c.fillStyle = sky; c.fillRect(-40, -40, VISTA.ancho + 80, 980);
   estrellas(c, 100, g.scroll * 0.01, ahora, 430);
-  luna(c, 1180, 200, 70);
+  luna(c, VISTA.ancho - 420, 200, 70);
   // nubes lejanas
-  for (let k = 0; k < 6; k++) {
-    const x = (((k * 330 - g.scroll * 0.06) % 1980) + 1980) % 1980 - 190, y = 120 + azar(k + 5) * 260, e = 0.7 + azar(k + 2) * 0.7;
+  const L = (Math.ceil(VISTA.ancho / 330) + 1) * 330;
+  for (let k = 0; k < Math.ceil(VISTA.ancho / 330) + 1; k++) {
+    const x = (((k * 330 - g.scroll * 0.06) % L) + L) % L - 190, y = 120 + azar(k + 5) * 260, e = 0.7 + azar(k + 2) * 0.7;
     c.fillStyle = "rgba(255,255,255,0.07)"; c.beginPath(); // un solo trazo: los círculos no se marcan entre sí
     for (const [dx, dy, r] of [[-60, 10, 34], [-20, -8, 46], [34, 0, 40], [78, 12, 28]]) { c.moveTo(x + dx * e + r * e, y + dy * e); c.arc(x + dx * e, y + dy * e, r * e, 0, 7); }
     c.fill();
@@ -20,14 +22,14 @@ export function dibujarVuelo(c: Ctx, g: Vuelo, nieve: Copo[], ahora: number) {
   montanas(c, g.scroll * 0.08, 700, 260, "#1A3FA8", 340);
   // colinas lejanas
   c.fillStyle = "#123086"; c.beginPath(); c.moveTo(0, 900);
-  for (let x = 0; x <= 1600; x += 40) { const wx = x + g.scroll * 0.15; c.lineTo(x, 660 - Math.sin(wx / 260) * 46 - Math.sin(wx / 97) * 14); }
-  c.lineTo(1600, 900); c.fill();
+  for (let x = 0; x <= VISTA.ancho; x += 40) { const wx = x + g.scroll * 0.15; c.lineTo(x, 660 - Math.sin(wx / 260) * 46 - Math.sin(wx / 97) * 14); }
+  c.lineTo(VISTA.ancho, 900); c.fill();
   for (const t of g.arboles) pino(c, t.x, 770, t.h, "#143F27");
-  for (const h of g.casas) if (h.x < 1640 && h.x + h.w > -40) casa(c, h, ahora);
+  for (const h of g.casas) if (h.x < VISTA.ancho + 40 && h.x + h.w > -40) casa(c, h, ahora);
   // nieve del suelo, con montículos que avanzan
   c.fillStyle = "#EAF1FF"; c.beginPath(); c.moveTo(-40, 940);
-  for (let x = -40; x <= 1640; x += 40) c.lineTo(x, 874 - Math.sin((x + g.scroll) / 130) * 7 - Math.sin((x + g.scroll) / 47) * 3);
-  c.lineTo(1640, 940); c.fill();
+  for (let x = -40; x <= VISTA.ancho + 40; x += 40) c.lineTo(x, 874 - Math.sin((x + g.scroll) / 130) * 7 - Math.sin((x + g.scroll) / 47) * 3);
+  c.lineTo(VISTA.ancho + 40, 940); c.fill();
   for (const it of g.items) {
     if (it.k === "dulce") dulce(c, it.x, it.y, it.a);
     else if (it.k === "reloj") reloj(c, it.x, it.y, ahora);
@@ -46,9 +48,11 @@ export function dibujarVuelo(c: Ctx, g: Vuelo, nieve: Copo[], ahora: number) {
 function marcador(c: Ctx, g: Vuelo) {
   const t = Math.ceil(g.time);
   const rojo = g.time < 10; // últimos 10 segundos en rojo
-  pildora(c, 600, 190, "TIEMPO", `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`, rojo ? "#FF7A7A" : "#9FE0B8", rojo ? "#FF7A7A" : "#FFFFFF");
-  pildora(c, 810, 190, "PUNTOS", String(g.score), "#F5D27A");
-  pildora(c, 1330, 234, "REGALOS ENTREGADOS", String(g.gifts), "#FFFFFF");
+  conMarcador(c, (m, w) => {
+    pildora(c, m - 200, 190, "TIEMPO", `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`, rojo ? "#FF7A7A" : "#9FE0B8", rojo ? "#FF7A7A" : "#FFFFFF");
+    pildora(c, m + 10, 190, "PUNTOS", String(g.score), "#F5D27A");
+    pildora(c, w - 270, 234, "REGALOS ENTREGADOS", String(g.gifts), "#FFFFFF");
+  });
   cuentaAtras(c, g.cuenta, 520);
 }
 
