@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { MARCA } from "@/lib/marca";
 import { idDelCelular, useUnaPestana } from "@/lib/useUnaPestana";
 import { Snow } from "@/components/Decor";
 import { PineGarland } from "@/components/navidad/Decor2";
@@ -22,6 +23,7 @@ export function JugarCelular({ codigoInicial }: { codigoInicial: string }) {
   const [nombre, setNombre] = useState("");
   const [est, setEst] = useState<Estado | null>(null);
   const [sinSala, setSinSala] = useState(false);
+  const [callada, setCallada] = useState(false);
   const [fuera, setFuera] = useState(false);
   const [cedio, setCedio] = useState(false);
   const [aviso, setAviso] = useState<(Aviso & { k: number }) | null>(null);
@@ -47,15 +49,16 @@ export function JugarCelular({ codigoInicial }: { codigoInicial: string }) {
     if (!valido || fuera) return;
     setEst(null);
     setSinSala(false);
+    setCallada(false);
     setPidio(false);
     if (!id.current) id.current = miId();
     const sb = supabaseBrowser();
     const ch = sb.channel(canalDe(codigo), { config: { broadcast: { self: false, ack: false } } });
-    let visto = false, k = 0;
+    let visto = 0, desde = Date.now(), k = 0;
     ch.on("broadcast", { event: "state" }, (m) => {
       const e = m.payload as Estado;
       if (e?.codigo !== codigo) return;
-      visto = true;
+      visto = Date.now();
       setSinSala(false);
       setEst(e);
     });
@@ -66,8 +69,12 @@ export function JugarCelular({ codigoInicial }: { codigoInicial: string }) {
       if (a.clase !== "atrapa") try { navigator.vibrate?.(a.clase === "congela" ? [70, 50, 70] : 90); } catch {}
     });
     canal.current = ch;
-    const latido = () => ch.send({ type: "broadcast", event: "join", payload: { id: id.current } });
-    ch.subscribe((st) => { if (st === "SUBSCRIBED") latido(); });
+    const latido = () => {
+      ch.send({ type: "broadcast", event: "join", payload: { id: id.current } });
+      // La pantalla se cerró o se recargó sin despedirse: no dejar al celular esperando en una sala que ya no existe.
+      if (MARCA.nautia && visto && Date.now() - Math.max(visto, desde) > 6000) { setCallada(true); setSinSala(true); setEst(null); }
+    };
+    ch.subscribe((st) => { if (st === "SUBSCRIBED") { desde = Date.now(); latido(); } });
     const iv = setInterval(latido, 2000);
     const sin = setTimeout(() => { if (!visto) setSinSala(true); }, 6000);
     return () => { clearInterval(iv); clearTimeout(sin); canal.current = null; sb.removeChannel(ch); };
@@ -179,6 +186,7 @@ export function JugarCelular({ codigoInicial }: { codigoInicial: string }) {
             {!valido ? "Escribe el código que ves en la pantalla grande: 5 letras y números."
               : cerrada ? "Esta sala ya terminó. Escanea el QR de la pantalla grande o escribe el código nuevo."
               : enEspera ? <><b style={{ color: "#0D2160" }}>Ya hay 2 jugadores.</b> Espera la siguiente partida: no cierres esta página, entras apenas se libere un puesto.</>
+              : sinSala && callada ? "La pantalla grande dejó de responder. Si se recargó o se cerró, escanea de nuevo su QR."
               : sinSala ? "No encontramos esa sala. Revisa el código en la pantalla grande."
               : "Buscando la sala…"}
           </div>

@@ -14,7 +14,8 @@ test("código de sesión: ARC- y 5 caracteres que no se confunden", () => {
 test("cada pantalla recibe su propia sesión", () => {
   const vistos = new Set<string>();
   for (let i = 0; i < 2000; i++) vistos.add(nuevoCodigoMando());
-  assert.equal(vistos.size, 2000);
+  // al azar entre 28 millones: una coincidencia suelta es normal (sale 7 de cada 100 veces); varias, no
+  assert.ok(vistos.size >= 1997);
 });
 
 test("el código escrito a mano se ordena solo", () => {
